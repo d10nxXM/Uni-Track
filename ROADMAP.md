@@ -81,6 +81,13 @@ announces it); points are filled in later when results come back.
 - [x] Week overview screen: Today → calendar button. Classes, plans, reminders, deadlines and open to-dos
   per day, plus classes / hours in class / deadlines for the week. Tapping a day opens it on Today.
 
+## Phase 6 — Backup, attendance, widget
+- [x] Backup: Uni tab → Backup. Export writes all data as one JSON file (Files / iCloud Drive), import replaces
+  everything after a confirmation and keeps the old file as `dionos-before-import.json`. The app's folder is
+  also visible in the Files app (On My iPhone → DionOS). (built 2026-11-27, testing on the phone)
+- [ ] Attendance: present / absent / excused per class, percentage and "can still miss" per subject.
+- [ ] Home-screen widget: next class, deadlines, open to-dos (needs an app group shared with the app).
+
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes
   old `dionos.json` files fail to decode. Before adding fields, give the models a custom `init(from:)`

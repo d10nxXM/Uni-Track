@@ -4,5 +4,9 @@
 <dict>
 	<key>CFBundleDisplayName</key>
 	<string>DionOS</string>
+	<key>UIFileSharingEnabled</key>
+	<true/>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
 </dict>
 </plist>

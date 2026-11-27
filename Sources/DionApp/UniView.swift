@@ -51,6 +51,8 @@ struct UniView: View {
                     }
                     .onDelete { store.deleteSubjects(at: $0) }
                 }
+
+                BackupSection()
             }
             .sheet(isPresented: $showingSemester) {
                 SemesterSheet(semester: store.data.semester)

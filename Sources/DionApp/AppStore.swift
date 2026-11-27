@@ -38,6 +38,25 @@ final class AppStore {
         notifications.reschedule(data)
     }
 
+    // MARK: Backup
+
+    /// The current data as a backup file.
+    func exportBackup() throws -> Data {
+        try Storage.encode(data)
+    }
+
+    /// Replaces everything with an imported backup. The old file is kept as dionos-before-import.json.
+    func importBackup(_ imported: AppData) {
+        do {
+            try storage.backUpCurrentFile(suffix: "before-import")
+        } catch {
+            lastError = "Couldn't keep a copy of the current data, so nothing was imported: \(error.localizedDescription)"
+            return
+        }
+        canSave = true
+        data = imported
+    }
+
     // MARK: Notifications
 
     func requestNotificationPermission() async {
