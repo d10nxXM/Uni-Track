@@ -8,15 +8,21 @@ import DionCore
 /// The `.newSubject` mode (Uni → +) runs only name → timetable → details for one subject.
 struct SetupFlowView: View {
     enum Mode { case semester, newSubject }
-    enum Step: Hashable { case subjects, timetable(Int), details(Int), reminders, done }
+    /// Each step carries the subjects it walks through. Navigation destinations can be built from an
+    /// older copy of the view's state, so they must not index into separate @State (that crashed when
+    /// the list was set and the step pushed in the same update).
+    enum Step: Hashable {
+        case subjects
+        case timetable(queue: [UUID], index: Int)
+        case details(queue: [UUID], index: Int)
+        case reminders, done
+    }
 
     @Environment(AppStore.self) private var store
     @Environment(\.dismiss) private var dismiss
     let mode: Mode
 
     @State private var path: [Step] = []
-    /// Subjects to go through in the timetable and details steps, in order.
-    @State private var queue: [UUID] = []
     /// Subjects created during this run (only these can be removed again in the subjects step).
     @State private var added: [UUID] = []
 
@@ -29,8 +35,7 @@ struct SetupFlowView: View {
                 case .newSubject:
                     SubjectNameStep { id in
                         added = [id]
-                        queue = [id]
-                        path.append(.timetable(0))
+                        path.append(.timetable(queue: [id], index: 0))
                     }
                 }
             }
@@ -40,15 +45,30 @@ struct SetupFlowView: View {
                     switch step {
                     case .subjects:
                         SubjectsStep(added: $added, onNext: startSubjects)
-                    case .timetable(let i):
-                        TimetableStep(subjectID: queue[i], position: i + 1, count: queue.count) {
-                            path.append(i + 1 < queue.count ? .timetable(i + 1) : .details(0))
+                    case .timetable(let queue, let i):
+                        if queue.indices.contains(i) {
+                            TimetableStep(subjectID: queue[i], position: i + 1, count: queue.count) {
+                                path.append(i + 1 < queue.count ? .timetable(queue: queue, index: i + 1)
+                                                                : .details(queue: queue, index: 0))
+                            }
+                        } else {
+                            nothingToSetUp
                         }
-                    case .details(let i):
-                        DetailsStep(subjectID: queue[i], position: i + 1, count: queue.count,
-                                    lastTitle: mode == .newSubject ? "Done" : "Next",
-                                    onNext: { i + 1 < queue.count ? path.append(.details(i + 1)) : afterDetails() },
-                                    onLater: afterDetails)
+                    case .details(let queue, let i):
+                        if queue.indices.contains(i) {
+                            DetailsStep(subjectID: queue[i], position: i + 1, count: queue.count,
+                                        lastTitle: mode == .newSubject ? "Done" : "Next",
+                                        onNext: {
+                                            if i + 1 < queue.count {
+                                                path.append(.details(queue: queue, index: i + 1))
+                                            } else {
+                                                afterDetails()
+                                            }
+                                        },
+                                        onLater: afterDetails)
+                        } else {
+                            nothingToSetUp
+                        }
                     case .reminders:
                         RemindersStep { path.append(.done) }
                     case .done:
@@ -63,10 +83,15 @@ struct SetupFlowView: View {
 
     /// Subjects added now, plus older ones that still have no classes.
     private func startSubjects() {
-        queue = store.data.subjects
+        let queue = store.data.subjects
             .filter { added.contains($0.id) || $0.slots.isEmpty }
             .map(\.id)
-        path.append(queue.isEmpty ? .reminders : .timetable(0))
+        path.append(queue.isEmpty ? .reminders : .timetable(queue: queue, index: 0))
+    }
+
+    private var nothingToSetUp: some View {
+        ContentUnavailableView("Nothing to set up", systemImage: "checkmark.circle",
+                               description: Text("Close this and continue from Uni."))
     }
 
     private func afterDetails() {
