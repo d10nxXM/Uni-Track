@@ -116,6 +116,10 @@ final class AppStore {
         new.subjects.removeAll { ids.contains($0.id) }
         new.deadlines.removeAll { $0.subjectID.map(ids.contains) ?? false }
         new.classChanges.removeAll { slotIDs.contains($0.slotID) }
+        // Lecture notes are kept, they just lose the link.
+        for i in new.notes.indices where new.notes[i].subjectID.map(ids.contains) ?? false {
+            new.notes[i].subjectID = nil
+        }
         data = new
     }
 
@@ -220,8 +224,8 @@ final class AppStore {
 
     // MARK: Notes
 
-    func addNote() -> UUID {
-        let note = Note(title: "", body: "")
+    func addNote(subjectID: UUID? = nil) -> UUID {
+        let note = Note(title: "", body: "", subjectID: subjectID)
         data.notes.append(note)
         return note.id
     }
@@ -229,6 +233,12 @@ final class AppStore {
     func deleteNotes(_ ids: [UUID]) {
         let ids = Set(ids)
         data.notes.removeAll { ids.contains($0.id) }
+    }
+
+    /// Ticks a `- [ ]` item from the rendered note.
+    func toggleTask(inNote id: UUID, line: Int) {
+        guard let i = data.notes.firstIndex(where: { $0.id == id }) else { return }
+        data.notes[i].body = Markdown.toggleTask(in: data.notes[i].body, line: line)
     }
 }
 #endif

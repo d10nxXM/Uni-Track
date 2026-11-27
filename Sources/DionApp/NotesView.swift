@@ -2,61 +2,120 @@
 import SwiftUI
 import DionCore
 
+/// Navigation value for opening a note (distinct from a subject's UUID).
+struct NoteRoute: Hashable {
+    let id: UUID
+}
+
 struct NotesView: View {
     @Environment(AppStore.self) private var store
-    @State private var path: [UUID] = []
+    @State private var path: [NoteRoute] = []
     @State private var query = ""
+    @State private var filter: NoteFilter = .all
 
-    private var notes: [Note] {
-        let sorted = store.data.notes.sorted { $0.createdAt > $1.createdAt }
-        let q = query.trimmingCharacters(in: .whitespaces)
-        guard !q.isEmpty else { return sorted }
-        return sorted.filter { note in
-            note.title.localizedCaseInsensitiveContains(q)
-                || note.body.localizedCaseInsensitiveContains(q)
-                || note.tags.contains { $0.localizedCaseInsensitiveContains(q) }
+    /// Falls back to all notes if the filtered subject was deleted.
+    private var activeFilter: NoteFilter {
+        if case .subject(let id) = filter, !store.data.subjects.contains(where: { $0.id == id }) {
+            return .all
+        }
+        return filter
+    }
+
+    private var title: String {
+        switch activeFilter {
+        case .all: "Notes"
+        case .unfiled: "Other notes"
+        case .subject(let id): store.subjectName(for: id) ?? "Notes"
         }
     }
 
     var body: some View {
         NavigationStack(path: $path) {
+            let notes = store.data.notes(matching: query, filter: activeFilter)
             List {
-                let notes = notes
                 ForEach(notes) { note in
-                    NavigationLink(value: note.id) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(note.title.isEmpty ? "Untitled" : note.title)
-                            if let firstLine = note.body.split(separator: "\n").first {
-                                Text(firstLine)
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
-                                    .lineLimit(1)
-                            }
-                            if !note.tags.isEmpty {
-                                Text(note.tags.map { "#\($0)" }.joined(separator: " "))
-                                    .font(.caption2)
-                                    .foregroundStyle(.tint)
-                            }
-                        }
+                    NavigationLink(value: NoteRoute(id: note.id)) {
+                        NoteRow(note: note, subjectName: store.subjectName(for: note.subjectID))
                     }
                 }
                 .onDelete { offsets in store.deleteNotes(offsets.map { notes[$0].id }) }
             }
             .overlay {
-                if store.data.notes.isEmpty {
-                    ContentUnavailableView("No notes", systemImage: "note.text",
-                                           description: Text("Tap + to write one."))
+                if notes.isEmpty {
+                    if store.data.notes.isEmpty {
+                        ContentUnavailableView("No notes", systemImage: "note.text",
+                                               description: Text("Tap the pencil to write one."))
+                    } else if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        ContentUnavailableView.search(text: query)
+                    } else {
+                        ContentUnavailableView("No notes here", systemImage: "note.text",
+                                               description: Text("Tap the pencil to write one."))
+                    }
                 }
             }
             .searchable(text: $query)
-            .navigationTitle("Notes")
-            .navigationDestination(for: UUID.self) { NoteEditorView(noteID: $0) }
+            .navigationTitle(title)
+            .navigationDestination(for: NoteRoute.self) { NoteEditorView(noteID: $0.id) }
             .toolbar {
-                Button {
-                    path.append(store.addNote())
-                } label: {
-                    Image(systemName: "square.and.pencil")
+                ToolbarItem(placement: .topBarLeading) {
+                    Menu {
+                        Picker("Show", selection: $filter) {
+                            Text("All notes").tag(NoteFilter.all)
+                            Text("Without subject").tag(NoteFilter.unfiled)
+                            ForEach(store.data.subjects) { subject in
+                                Text(subject.name).tag(NoteFilter.subject(subject.id))
+                            }
+                        }
+                    } label: {
+                        Image(systemName: activeFilter == .all
+                              ? "line.3.horizontal.decrease.circle"
+                              : "line.3.horizontal.decrease.circle.fill")
+                    }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        // A new note goes to the subject being shown.
+                        var subjectID: UUID?
+                        if case .subject(let id) = activeFilter { subjectID = id }
+                        path.append(NoteRoute(id: store.addNote(subjectID: subjectID)))
+                    } label: {
+                        Image(systemName: "square.and.pencil")
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct NoteRow: View {
+    let note: Note
+    var subjectName: String?
+
+    /// First line with text, without Markdown markers.
+    private var preview: String? {
+        note.body.split(separator: "\n")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .first { !$0.isEmpty && !$0.hasPrefix("```") }
+            .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "#>-*+ ")) }
+            .map { $0.replacingOccurrences(of: "[ ] ", with: "").replacingOccurrences(of: "[x] ", with: "") }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(note.title.isEmpty ? "Untitled" : note.title)
+            if let preview, !preview.isEmpty {
+                Text(preview)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+            }
+            Text([subjectName, note.createdAt.dateLabel].compactMap { $0 }.joined(separator: " · "))
+                .font(.caption2)
+                .foregroundStyle(.secondary)
+            if !note.tags.isEmpty {
+                Text(note.tags.map { "#\($0)" }.joined(separator: " "))
+                    .font(.caption2)
+                    .foregroundStyle(.tint)
             }
         }
     }
@@ -66,21 +125,67 @@ struct NoteEditorView: View {
     @Environment(AppStore.self) private var store
     let noteID: UUID
     @State private var tagsText = ""
+    @State private var isPreviewing = false
+    @State private var didChooseMode = false
 
     var body: some View {
         @Bindable var store = store
         if let i = store.data.notes.firstIndex(where: { $0.id == noteID }) {
-            Form {
-                TextField("Title", text: $store.data.notes[i].title)
-                TextField("Tags, comma separated", text: $tagsText)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                TextEditor(text: $store.data.notes[i].body)
-                    .frame(minHeight: 300)
+            let note = store.data.notes[i]
+            Group {
+                if isPreviewing {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text(note.title.isEmpty ? "Untitled" : note.title)
+                                .font(.title.bold())
+                            Text(([store.subjectName(for: note.subjectID), note.createdAt.dateLabel]
+                                  + note.tags.map { "#\($0)" }).compactMap { $0 }.joined(separator: " · "))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if note.body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                                Text("Empty note. Tap Edit to write.").foregroundStyle(.secondary)
+                            } else {
+                                MarkdownView(text: note.body) { line in
+                                    store.toggleTask(inNote: noteID, line: line)
+                                }
+                            }
+                        }
+                        .padding()
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                } else {
+                    Form {
+                        TextField("Title", text: $store.data.notes[i].title)
+                        Picker("Subject", selection: $store.data.notes[i].subjectID) {
+                            Text("None").tag(UUID?.none)
+                            ForEach(store.data.subjects) { subject in
+                                Text(subject.name).tag(Optional(subject.id))
+                            }
+                        }
+                        TextField("Tags, comma separated", text: $tagsText)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        Section {
+                            TextEditor(text: $store.data.notes[i].body)
+                                .frame(minHeight: 300)
+                        } footer: {
+                            Text("Markdown: # Heading, - list, 1. list, - [ ] checklist, **bold**, *italic*, `code`, ``` code block, > quote")
+                        }
+                    }
+                    .onAppear { tagsText = store.data.notes[i].tags.joined(separator: ", ") }
+                }
             }
-            .navigationTitle("Note")
+            .navigationTitle(isPreviewing ? "" : "Note")
             .navigationBarTitleDisplayMode(.inline)
-            .onAppear { tagsText = store.data.notes[i].tags.joined(separator: ", ") }
+            .toolbar {
+                Button(isPreviewing ? "Edit" : "Preview") { isPreviewing.toggle() }
+            }
+            .task {
+                // Existing notes open ready to read, new ones ready to write.
+                guard !didChooseMode else { return }
+                didChooseMode = true
+                isPreviewing = !note.body.isEmpty
+            }
             .onChange(of: tagsText) {
                 let tags = tagsText.split(separator: ",")
                     .map { $0.trimmingCharacters(in: .whitespaces) }

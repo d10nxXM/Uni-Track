@@ -54,6 +54,7 @@ struct UniView: View {
             .navigationTitle("Uni")
             .navigationDestination(for: UUID.self) { SubjectDetailView(subjectID: $0) }
             .navigationDestination(for: PartRoute.self) { PartDetailView(route: $0) }
+            .navigationDestination(for: NoteRoute.self) { NoteEditorView(noteID: $0.id) }
             .toolbar {
                 Button {
                     showingAddSubject = true
@@ -80,6 +81,7 @@ struct SubjectDetailView: View {
     @State private var showingAddDeadline = false
     @State private var showingAddSlot = false
     @State private var editingSlot: ClassSlot?
+    @State private var newNote: NoteRoute?
 
     var body: some View {
         @Bindable var store = store
@@ -104,6 +106,21 @@ struct SubjectDetailView: View {
 
                 StudyNotesSections(notes: $store.data.subjects[i].notes,
                                    prompt: "Syllabus, literature, how the exam works…")
+
+                Section {
+                    let notes = store.data.notes(filter: .subject(subjectID))
+                    ForEach(notes) { note in
+                        NavigationLink(value: NoteRoute(id: note.id)) {
+                            NoteRow(note: note)
+                        }
+                    }
+                    .onDelete { offsets in store.deleteNotes(offsets.map { notes[$0].id }) }
+                    Button("New note") { newNote = NoteRoute(id: store.addNote(subjectID: subjectID)) }
+                } header: {
+                    Text("Lecture notes")
+                } footer: {
+                    Text("Also shown in the Notes tab.")
+                }
 
                 Section("Timetable") {
                     let slots = subject.slots.sorted {
@@ -141,6 +158,7 @@ struct SubjectDetailView: View {
                 }
             }
             .navigationTitle(subject.name)
+            .navigationDestination(item: $newNote) { NoteEditorView(noteID: $0.id) }
             .sheet(isPresented: $showingAddPart) {
                 PartSheet { store.savePart($0, in: subjectID) }
             }

@@ -67,9 +67,11 @@ announces it); points are filled in later when results come back.
       (`AppData.dueItems`), until they have points.
 - [ ] Later: ECTS, final grade (6–10), ECTS-weighted average and total ECTS on the Uni tab.
 
-## Phase 4 — Notes
-- [ ] Optional subject link on a note; filter notes by subject; show a subject's notes on its page.
-- [ ] Markdown rendering (headings, lists, code) for longer lecture notes.
+## Phase 4 — Notes (built 2026-11-27, testing on the phone)
+- [x] Optional subject link on a note; filter notes by subject; show a subject's notes on its page ("Lecture notes").
+- [x] Markdown rendering (headings, lists, checklists, quotes, code) for longer lecture notes.
+  Notes open in Preview if they have text; checklist items can be ticked there. Edit/Preview button in the toolbar.
+- Deleting a subject keeps its notes, they just lose the link.
 
 ## Phase 5 — Polish
 - [ ] Home-screen name "DionOS" instead of "DionApp".

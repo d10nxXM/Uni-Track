@@ -74,9 +74,13 @@ public struct Note: Codable, Identifiable, Hashable, Sendable {
     public var body: String
     public var tags: [String]
     public var createdAt: Date
+    /// The subject this note belongs to (lecture notes). Nil for general notes.
+    public var subjectID: UUID?
 
-    public init(id: UUID = UUID(), title: String, body: String, tags: [String] = [], createdAt: Date = Date()) {
-        self.id = id; self.title = title; self.body = body; self.tags = tags; self.createdAt = createdAt
+    public init(id: UUID = UUID(), title: String, body: String, tags: [String] = [],
+                createdAt: Date = Date(), subjectID: UUID? = nil) {
+        self.id = id; self.title = title; self.body = body; self.tags = tags
+        self.createdAt = createdAt; self.subjectID = subjectID
     }
 }
 
