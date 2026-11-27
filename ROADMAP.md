@@ -135,6 +135,17 @@ announces it); points are filled in later when results come back.
 - [x] Subject badges show the initials of each word ("Programski Jezici" → PJ, max 3 letters).
   (built 2026-11-27, not checked on a device yet)
 
+## Phase 11 — Study tab
+- [x] New tab (Today, Uni, Study, Notes). Focus timer: subject + 25/50/90 min, ring with time left, keeps
+  running when the app is closed (saved in the data), notification at the end, overtime counts, Finish saves
+  the real time, Cancel asks first.
+- [x] Coming up: exams / midterms / deadlines in the next 6 weeks with countdown, topic progress, minutes
+  studied in 30 days and a Focus button.
+- [x] This week: total, streak, a bar per subject. Sessions list (swipe to delete) and "Add session" by hand.
+- Deleting a subject keeps its study time as general study.
+- Later: Live Activity for the running timer; widget showing the timer.
+  (built 2026-11-27, not checked on a device yet)
+
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes
   old `dionos.json` files fail to decode. Before adding fields, give the models a custom `init(from:)`

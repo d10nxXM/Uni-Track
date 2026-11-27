@@ -147,6 +147,8 @@ public struct AppData: Codable, Sendable {
     public var reminders: [Reminder] = []
     public var todos: [Todo] = []
     public var attendance: [Attendance] = []
+    public var studySessions: [StudySession] = []
+    public var activeFocus: FocusTimer?
 
     public init() {}
 
@@ -164,5 +166,7 @@ public struct AppData: Codable, Sendable {
         reminders = try c.decodeIfPresent([Reminder].self, forKey: .reminders) ?? []
         todos = try c.decodeIfPresent([Todo].self, forKey: .todos) ?? []
         attendance = try c.decodeIfPresent([Attendance].self, forKey: .attendance) ?? []
+        studySessions = try c.decodeIfPresent([StudySession].self, forKey: .studySessions) ?? []
+        activeFocus = try c.decodeIfPresent(FocusTimer.self, forKey: .activeFocus)
     }
 }

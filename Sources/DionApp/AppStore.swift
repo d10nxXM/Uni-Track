@@ -41,6 +41,32 @@ final class AppStore {
         widget.update(data)
     }
 
+    // MARK: Study
+
+    func startFocus(subjectID: UUID?, minutes: Int) {
+        askForNotificationsIfUndecided() // the end of the session is announced by a notification
+        data.activeFocus = FocusTimer(subjectID: subjectID, start: Date(), plannedMinutes: minutes)
+    }
+
+    /// Saves the time actually spent (nil if under a minute).
+    @discardableResult
+    func finishFocus() -> StudySession? {
+        data.finishFocus(at: Date())
+    }
+
+    func cancelFocus() {
+        data.activeFocus = nil
+    }
+
+    func addStudySession(_ session: StudySession) {
+        data.studySessions.append(session)
+    }
+
+    func deleteStudySessions(_ ids: [UUID]) {
+        let ids = Set(ids)
+        data.studySessions.removeAll { ids.contains($0.id) }
+    }
+
     // MARK: Backup
 
     /// The current data as a backup file.
@@ -162,6 +188,13 @@ final class AppStore {
         // Lecture notes are kept, they just lose the link.
         for i in new.notes.indices where new.notes[i].subjectID.map(ids.contains) ?? false {
             new.notes[i].subjectID = nil
+        }
+        // Study time is kept as general study.
+        for i in new.studySessions.indices where new.studySessions[i].subjectID.map(ids.contains) ?? false {
+            new.studySessions[i].subjectID = nil
+        }
+        if let focusSubject = new.activeFocus?.subjectID, ids.contains(focusSubject) {
+            new.activeFocus?.subjectID = nil
         }
         data = new
     }

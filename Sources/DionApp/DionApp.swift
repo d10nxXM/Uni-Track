@@ -31,6 +31,8 @@ struct RootView: View {
                 .tabItem { Label("Today", systemImage: "sun.max") }
             UniView()
                 .tabItem { Label("Uni", systemImage: "graduationcap") }
+            StudyView()
+                .tabItem { Label("Study", systemImage: "timer") }
             NotesView()
                 .tabItem { Label("Notes", systemImage: "note.text") }
         }

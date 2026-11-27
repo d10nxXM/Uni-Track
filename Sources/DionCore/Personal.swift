@@ -135,6 +135,14 @@ extension AppData {
             }
         }
 
+        if let focus = activeFocus, focus.plannedEnd > now {
+            let subject = focus.subjectID.flatMap { id in subjects.first { $0.id == id }?.name }
+            plan.append(PlannedNotification(id: "focus-end", title: "Focus done",
+                                            body: [subject, durationText(minutes: focus.plannedMinutes)]
+                                                .compactMap { $0 }.joined(separator: " · ") + ". Time for a break.",
+                                            date: focus.plannedEnd))
+        }
+
         return Array(plan.sorted { $0.date < $1.date }.prefix(limit))
     }
 }

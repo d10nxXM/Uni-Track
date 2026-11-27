@@ -67,9 +67,13 @@ public enum Theme {
 // MARK: Tab colors
 
 extension Theme {
-    /// Each tab has its own wash at the top: Today follows the sky, Uni is indigo→purple, Notes teal→lime.
+    /// Each tab has its own wash at the top: Today follows the sky, Uni is indigo→purple, Study pink→orange,
+    /// Notes teal→lime.
     public static let uniWash: [Color] = [Color(rgb: (99, 102, 241)), Color(rgb: (168, 85, 247))]
     public static let notesWash: [Color] = [Color(rgb: (45, 212, 191)), Color(rgb: (163, 230, 53))]
+    /// Study: warm pink→orange, for energy.
+    public static let studyWash: [Color] = [Color(rgb: (244, 114, 182)), Color(rgb: (251, 146, 60))]
+    public static let study = Color(light: (219, 39, 119), dark: (244, 114, 182))
 
     /// A subject page's wash: its color, fading out.
     public static func subjectWash(_ color: Color) -> [Color] { [color, color.opacity(0.4)] }

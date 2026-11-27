@@ -13,7 +13,7 @@ instaliram preko xtool-a (github.com/xtool-org/xtool).
 - DionCore ne smije importovati SwiftUI/UIKit, mora se kompajlirati na Linuxu
 - Swift 6.4, poštuj strict concurrency (Sendable)
 - Poslije izmjena uvijek pokreni `swift build`
-- Tabovi aplikacije: Today, Uni, Notes
+- Tabovi aplikacije: Today, Uni, Study, Notes
 - Aplikacija mora biti citava na engleskom jeziku
 - Ako instalacija na iPhone ne radi, pročitaj SETUP.md
 - Plan razvoja i odluke: ROADMAP.md
