@@ -49,7 +49,8 @@ struct RootView: View {
         }
         .onChange(of: scenePhase) {
             // Only the nearest notifications are scheduled, so top them up whenever the app is opened.
-            if scenePhase == .active { store.rescheduleNotifications() }
+            // Also refreshes the widget's copy of the data.
+            if scenePhase == .active { store.refreshSystemState() }
         }
     }
 }
@@ -85,20 +86,11 @@ func weekdayName(_ weekday: Int, short: Bool = false) -> String {
     return short ? String(name.prefix(3)) : name
 }
 
+/// Keep in sync with the widget's copy in Sources/DionWidget.
 private let subjectColors: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .indigo, .brown]
 
 func subjectColor(_ index: Int) -> Color {
     subjectColors[index % subjectColors.count]
-}
-
-extension ClassSlot.Kind {
-    var label: String {
-        switch self {
-        case .lecture: "Lecture"
-        case .practical: "Practical"
-        case .lab: "Lab"
-        }
-    }
 }
 
 extension TimeOfDay {
@@ -111,12 +103,4 @@ extension Double {
     var points: String { formatted(.number.precision(.fractionLength(0...1))) }
 }
 
-func daysLeftText(_ days: Int) -> String {
-    switch days {
-    case ..<0: "\(-days)d ago"
-    case 0: "Today"
-    case 1: "Tomorrow"
-    default: "\(days) days"
-    }
-}
 #endif

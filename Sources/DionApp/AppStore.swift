@@ -16,6 +16,7 @@ final class AppStore {
     /// False if the existing file couldn't be read, so we never overwrite it with empty data.
     @ObservationIgnored private var canSave = true
     @ObservationIgnored private let notifications = NotificationScheduler()
+    @ObservationIgnored private let widget = WidgetSync()
 
     init(storage: Storage = Storage(fileURL: URL.documentsDirectory.appending(path: "dionos.json"))) {
         self.storage = storage
@@ -36,6 +37,7 @@ final class AppStore {
             lastError = "Couldn't save: \(error.localizedDescription)"
         }
         notifications.reschedule(data)
+        widget.update(data)
     }
 
     // MARK: Backup
@@ -64,8 +66,10 @@ final class AppStore {
         notifications.reschedule(data)
     }
 
-    func rescheduleNotifications() {
+    /// Called when the app comes to the foreground.
+    func refreshSystemState() {
         notifications.reschedule(data)
+        if canSave { widget.update(data) }
     }
 
     // MARK: Plans, reminders, to-dos

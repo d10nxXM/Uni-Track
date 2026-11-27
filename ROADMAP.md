@@ -89,7 +89,10 @@ announces it); points are filled in later when results come back.
   (Present / Absent / Excused). Subject page → Attendance: percentage, required %, "can still miss N"
   (needs semester dates), and a list of all past classes to fix marks. Marks stay with a class when it's moved.
   (built 2026-11-27, testing on the phone)
-- [ ] Home-screen widget: next class, deadlines, open to-dos (needs an app group shared with the app).
+- [x] Home-screen and lock-screen widget (small, medium, lock-screen rectangle and inline): the current or
+  next class/plan/reminder, deadlines in the next 2 weeks, open to-dos. The app writes a copy of its data
+  to the app group folder (`widget.json`) after every change; the widget refreshes when classes start/end.
+  (built 2026-11-27, testing on the phone)
 
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes

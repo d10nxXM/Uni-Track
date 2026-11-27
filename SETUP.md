@@ -57,6 +57,13 @@ If `pgrep` shows `/usr/sbin/usbmuxd` instead of `/usr/local/sbin/...`, the overr
 sudo journalctl -u usbmuxd -n 40 --no-pager
 ```
 
+**Widget / app group:** the app has a widget extension (`DionWidget`) and an app group
+(`DionApp.entitlements`, `DionWidget.entitlements`). xtool registers them on your Apple ID as
+`XTL-<id>.com.dion.DionOS.DionWidget` and `group.XTL-<id>.com.dion.DionOS`. A free Apple ID allows
+10 new App IDs per 7 days, so an error about App IDs means waiting. If the widget shows
+"Open the app once", open DionOS so it writes `widget.json` to the group folder.
+If an extension ever ends up empty (no code), check the `-u _main` linker flag in Package.swift.
+
 **Phone side:** Developer Mode on (Settings → Privacy & Security), developer trusted
 (Settings → General → VPN & Device Management), screen unlocked during install.
 

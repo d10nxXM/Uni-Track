@@ -1,4 +1,11 @@
 version: 1
 bundleID: com.dion.DionOS
+product: DionApp
 infoPath: Info.plist
 iconPath: Resources/AppIcon.png
+# App group shared with the widget. xtool registers it as group.XTL-<id>.com.dion.DionOS.
+entitlementsPath: DionApp.entitlements
+extensions:
+  - product: DionWidget
+    infoPath: DionWidget-Info.plist
+    entitlementsPath: DionWidget.entitlements
