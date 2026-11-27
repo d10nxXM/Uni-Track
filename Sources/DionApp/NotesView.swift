@@ -109,7 +109,7 @@ struct NoteRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
-            Text([subjectName, note.createdAt.dateLabel].compactMap { $0 }.joined(separator: " · "))
+            Text([subjectName, note.sortDate.dateLabel].compactMap { $0 }.joined(separator: " · "))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             if !note.tags.isEmpty {
@@ -138,7 +138,7 @@ struct NoteEditorView: View {
                         VStack(alignment: .leading, spacing: 12) {
                             Text(note.title.isEmpty ? "Untitled" : note.title)
                                 .font(.title.bold())
-                            Text(([store.subjectName(for: note.subjectID), note.createdAt.dateLabel]
+                            Text(([store.subjectName(for: note.subjectID), note.sortDate.dateLabel]
                                   + note.tags.map { "#\($0)" }).compactMap { $0 }.joined(separator: " · "))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -198,12 +198,30 @@ struct NoteEditorView: View {
             .onDisappear {
                 // Throw away notes that were opened but never written.
                 if let note = store.data.notes.first(where: { $0.id == noteID }),
-                   note.title.isEmpty, note.body.isEmpty, note.tags.isEmpty {
+                   note.body.isEmpty, note.tags.isEmpty, note.title.isEmpty || note.isClassNote {
+                    // Class notes come with a title, so an untouched one is empty too.
                     store.deleteNotes([noteID])
                 }
             }
         } else {
             ContentUnavailableView("Note not found", systemImage: "questionmark")
+        }
+    }
+}
+
+/// A note opened as a sheet (from a class in Today).
+struct NoteSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    let noteID: UUID
+
+    var body: some View {
+        NavigationStack {
+            NoteEditorView(noteID: noteID)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("Done") { dismiss() }
+                    }
+                }
         }
     }
 }

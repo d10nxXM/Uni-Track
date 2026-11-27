@@ -7,6 +7,7 @@ struct TodayView: View {
         case classChange(ClassSession)
         case newEvent, editEvent(Event)
         case newReminder, editReminder(Reminder)
+        case note(UUID)
 
         var id: String {
             switch self {
@@ -15,6 +16,7 @@ struct TodayView: View {
             case .editEvent(let e): "event-\(e.id)"
             case .newReminder: "new-reminder"
             case .editReminder(let r): "reminder-\(r.id)"
+            case .note(let id): "note-\(id)"
             }
         }
     }
@@ -92,6 +94,7 @@ struct TodayView: View {
                 case .editEvent(let event): EventSheet(existing: event, day: selectedDay)
                 case .newReminder: ReminderSheet(day: selectedDay)
                 case .editReminder(let reminder): ReminderSheet(existing: reminder, day: selectedDay)
+                case .note(let id): NoteSheet(noteID: id)
                 }
             }
         }
@@ -144,7 +147,8 @@ struct TodayView: View {
                         sheet = .classChange(session)
                     } label: {
                         ClassRow(session: session, color: subjectColor(store.colorIndex(for: session.subjectID)),
-                                 attendance: store.data.attendanceStatus(of: session))
+                                 attendance: store.data.attendanceStatus(of: session),
+                                 hasNotes: !store.data.notes(for: session).isEmpty)
                     }
                     .tint(.primary)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
@@ -154,6 +158,10 @@ struct TodayView: View {
                             Button("Absent", systemImage: "xmark") { store.setAttendance(.absent, for: session) }
                                 .tint(.red)
                         }
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button("Notes", systemImage: "note.text") { sheet = .note(store.noteID(for: session)) }
+                            .tint(.indigo)
                     }
                 case .event(let event):
                     Button {

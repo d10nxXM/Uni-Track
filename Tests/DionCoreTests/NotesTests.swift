@@ -78,3 +78,24 @@ import Testing
     let note = try decoder.decode(Note.self, from: Data(json.utf8))
     #expect(note.subjectID == nil && note.title == "Git")
 }
+
+@Test func notePerClassSession() throws {
+    var cal = Calendar(identifier: .gregorian)
+    cal.timeZone = TimeZone(identifier: "Europe/Sarajevo")!
+    let lecture = ClassSlot(kind: .lecture, weekday: 2, start: TimeOfDay(hour: 10), end: TimeOfDay(hour: 12))
+    var data = AppData()
+    data.subjects = [Subject(name: "Networks", slots: [lecture])]
+    let monday = cal.date(from: DateComponents(year: 2026, month: 11, day: 30, hour: 9))!
+    // Moved to Tuesday: the note keeps the original day as its key but is titled with the real day.
+    data.setClassChange(ClassChange(slotID: lecture.id, day: "2026-11-30", newDay: "2026-12-01"))
+    let tuesday = cal.date(byAdding: .day, value: 1, to: monday)!
+    let session = try #require(data.classes(on: tuesday, calendar: cal).first)
+
+    let note = data.newNote(for: session, calendar: cal)
+    #expect(note.title == "Networks – Lecture, 1 Dec")
+    #expect(note.subjectID == data.subjects[0].id && note.classDay == "2026-11-30" && note.isClassNote)
+
+    data.notes = [note, Note(title: "Other", body: "x")]
+    #expect(data.notes(for: session).map(\.id) == [note.id])
+    #expect(data.notes(filter: .subject(data.subjects[0].id)).count == 1)
+}

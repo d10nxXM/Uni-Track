@@ -51,6 +51,7 @@ struct ClassRow: View {
     let session: ClassSession
     let color: Color
     var attendance: Attendance.Status?
+    var hasNotes = false
 
     private var isCancelled: Bool { session.status == .cancelled }
 
@@ -108,6 +109,9 @@ struct ClassRow: View {
                 }
             }
             Spacer(minLength: 0)
+            if hasNotes {
+                Image(systemName: "note.text").foregroundStyle(.secondary)
+            }
             if let attendance, !isCancelled {
                 AttendanceIcon(status: attendance)
             }
@@ -133,6 +137,7 @@ struct ClassChangeSheet: View {
     @State private var end: Date
     @State private var room: String
     @State private var note: String
+    @State private var notePath: [NoteRoute] = []
 
     init(session: ClassSession) {
         self.session = session
@@ -160,7 +165,7 @@ struct ClassChangeSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $notePath) {
             Form {
                 Section {
                     LabeledContent(session.subjectName, value: session.slot.kind.label)
@@ -196,6 +201,19 @@ struct ClassChangeSheet: View {
                     }
                 }
 
+                Section("Notes") {
+                    let notes = store.data.notes(for: session)
+                    ForEach(notes) { note in
+                        NavigationLink(value: NoteRoute(id: note.id)) {
+                            NoteRow(note: note)
+                        }
+                    }
+                    Button(notes.isEmpty ? "Write notes for this class" : "Another note", systemImage: "square.and.pencil") {
+                        notePath.append(NoteRoute(id: notes.isEmpty ? store.noteID(for: session)
+                                                                    : store.addNote(for: session)))
+                    }
+                }
+
                 if mode != .cancelled {
                     Section {
                         Picker("Attendance", selection: Binding(
@@ -212,6 +230,7 @@ struct ClassChangeSheet: View {
                     }
                 }
             }
+            .navigationDestination(for: NoteRoute.self) { NoteEditorView(noteID: $0.id) }
             .navigationTitle("Change class")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

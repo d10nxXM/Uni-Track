@@ -264,6 +264,21 @@ final class AppStore {
         data.notes.removeAll { ids.contains($0.id) }
     }
 
+    /// The note for a class session: the existing one, or a new one titled with the class and date.
+    func noteID(for session: ClassSession) -> UUID {
+        if let existing = data.notes(for: session).first { return existing.id }
+        let note = data.newNote(for: session)
+        data.notes.append(note)
+        return note.id
+    }
+
+    /// A further note for the same class (when one already exists).
+    func addNote(for session: ClassSession) -> UUID {
+        let note = data.newNote(for: session)
+        data.notes.append(note)
+        return note.id
+    }
+
     /// Ticks a `- [ ]` item from the rendered note.
     func toggleTask(inNote id: UUID, line: Int) {
         guard let i = data.notes.firstIndex(where: { $0.id == id }) else { return }
