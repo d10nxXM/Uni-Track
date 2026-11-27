@@ -22,16 +22,17 @@ Planned from an interview on 2026-11-27. Build phases in order; tick items off a
 | Grade scale | 50–59 = 6, 60–69 = 7, 70–79 = 8, 80–89 = 9, 90–100 = 10, same for all subjects. |
 | Average | Grades 6–10, weighted by ECTS. |
 
-## Phase 1 — Timetable + Today timeline  ← next
-- [ ] DionCore models: `Semester`, `ClassSlot` (subject, kind, weekday, start/end time, room),
-      `ClassChange` (slot + date → cancelled, or new time/room).
-- [ ] DionCore logic: `agenda(for: date)` → the day's items sorted by time
-      (classes after applying changes, deadlines, habits). Pure Swift, tested on Linux.
-- [ ] Uni tab: semester dates; timetable editor per subject (add/edit/delete slots);
-      one-off change for a single date.
-- [ ] Today tab: timeline of today (time column, class blocks with room and kind),
-      deadlines and habits; a week strip to jump to other days.
-- [ ] Test target for DionCore (`swift test`).
+## Phase 1 — Timetable + Today timeline  ← done 2026-11-27, works on the phone
+- [x] DionCore models: `Semester`, `ClassSlot` (kind, weekday, start/end time, room; stored on `Subject.slots`),
+      `ClassChange` (slot + day → cancelled, or new day/time/room, plus a note).
+- [x] DionCore logic: `AppData.classes(on:)` (changes applied, cancelled ones kept and marked),
+      `deadlines(on:)`. Tested on Linux.
+- [x] Saved data stays loadable: `AppData` and `Subject` decode new fields as optional.
+- [x] Uni tab: semester dates; timetable per subject (add/edit/delete classes).
+- [x] Today tab: week strip, classes as a time list (tap a class → cancel / change just that one),
+      deadlines and habits for the selected day.
+- [x] Test target `DionCoreTests` (`swift test`).
+- [ ] Later: a real hour-grid calendar view once own events exist (phase 2).
 
 ## Phase 2 — Own items + notifications
 - [ ] Models: `Event` (start–end), `Reminder` (date/time, done), `Todo` (day, done).
@@ -40,11 +41,28 @@ Planned from an interview on 2026-11-27. Build phases in order; tick items off a
 - [ ] Local notifications: reminders at their time; deadlines at −7d, −3d, −1d, and the morning of.
       Reschedule all on every change (iOS keeps max 64 pending, so schedule the nearest ones first).
 
-## Phase 3 — Grades and points
-- [ ] Subject: ECTS, final grade (6–10, optional), point categories with max (e.g. Midterms 40, Final 40, Homework 10, Attendance 10).
-- [ ] Score items belong to a category; show earned / max per category.
-- [ ] Predicted grade from total points using the 50/60/70/80/90 scale; points needed for the next grade.
-- [ ] ECTS-weighted average and total ECTS on the Uni tab.
+## Phase 3 — Subjects: grade parts, notes, grades
+Designed 2026-11-27. The grade breakdown is entered at the start of the semester (the professor
+announces it); points are filled in later when results come back.
+
+**Models**
+- `StudyNotes`: free `text` (syllabus, what's covered) + `topics: [Topic]` (title, done) as a learn-checklist.
+- `GradePart`: `name`, `maxPoints` (required); `earned: Double?` (nil = not graded yet);
+  `minPoints: Double?`; `date: Date?`; `notes: StudyNotes`; `items: [GradeItem]`.
+  With items, the part's points = sum of item points, capped at `maxPoints`.
+- `GradeItem` (sub-item, e.g. Homework 1–5): `name`, `maxPoints`, `earned: Double?`, `date: Date?`.
+- `Subject` gets `notes: StudyNotes` and `parts: [GradePart]` (replaces `scores`).
+
+**Tasks**
+- [ ] Models + logic in DionCore, with tests.
+- [ ] Migration: existing `ScoreItem`s become graded `GradePart`s; separate `Deadline`s stay as they are.
+- [ ] Subject page: parts list (earned / max, or "not graded"), edit breakdown, enter points later,
+      sub-items, subject notes + topic checklist; part page with its own notes + checklist.
+- [ ] Summary per subject: earned, lost (graded parts), still open, needed to pass (50),
+      best/worst reachable grade on the 50/60/70/80/90 scale, status (passed / still possible / can't pass).
+- [ ] Warnings: part below its minimum; parts don't add up to 100.
+- [ ] Dated parts and sub-items appear on Today as deadlines and get deadline notifications (phase 2).
+- [ ] Later: ECTS, final grade (6–10), ECTS-weighted average and total ECTS on the Uni tab.
 
 ## Phase 4 — Notes
 - [ ] Optional subject link on a note; filter notes by subject; show a subject's notes on its page.

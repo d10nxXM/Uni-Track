@@ -5,28 +5,51 @@ import DionCore
 struct UniView: View {
     @Environment(AppStore.self) private var store
     @State private var showingAddSubject = false
+    @State private var showingSemester = false
     @State private var newSubjectName = ""
+
+    private var semesterText: String {
+        guard let semester = store.data.semester else { return "Not set" }
+        return "\(semester.start.dateLabel) – \(semester.end.dateLabel)"
+    }
 
     var body: some View {
         NavigationStack {
             List {
-                ForEach(store.data.subjects) { subject in
-                    NavigationLink(value: subject.id) {
-                        VStack(alignment: .leading) {
-                            Text(subject.name)
-                            Text("\(subject.totalEarned.points) / \(subject.totalMax.points) pts · \(subject.pointsNeededToPass.points) to pass")
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                Section("Semester") {
+                    Button {
+                        showingSemester = true
+                    } label: {
+                        LabeledContent("Dates", value: semesterText)
+                    }
+                    .tint(.primary)
+                }
+
+                Section("Subjects") {
+                    if store.data.subjects.isEmpty {
+                        Text("No subjects yet. Tap + to add one.")
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(store.data.subjects) { subject in
+                        NavigationLink(value: subject.id) {
+                            HStack(spacing: 12) {
+                                Circle()
+                                    .fill(subjectColor(store.colorIndex(for: subject.id)))
+                                    .frame(width: 10, height: 10)
+                                VStack(alignment: .leading) {
+                                    Text(subject.name)
+                                    Text("\(subject.totalEarned.points) / \(subject.totalMax.points) pts · \(subject.pointsNeededToPass.points) to pass")
+                                        .font(.caption)
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
                         }
                     }
+                    .onDelete { store.deleteSubjects(at: $0) }
                 }
-                .onDelete { store.deleteSubjects(at: $0) }
             }
-            .overlay {
-                if store.data.subjects.isEmpty {
-                    ContentUnavailableView("No subjects", systemImage: "graduationcap",
-                                           description: Text("Tap + to add one."))
-                }
+            .sheet(isPresented: $showingSemester) {
+                SemesterSheet(semester: store.data.semester)
             }
             .navigationTitle("Uni")
             .navigationDestination(for: UUID.self) { SubjectDetailView(subjectID: $0) }
@@ -54,6 +77,8 @@ struct SubjectDetailView: View {
     let subjectID: UUID
     @State private var showingAddScore = false
     @State private var showingAddDeadline = false
+    @State private var showingAddSlot = false
+    @State private var editingSlot: ClassSlot?
 
     var body: some View {
         if let subject = store.data.subjects.first(where: { $0.id == subjectID }) {
@@ -61,6 +86,27 @@ struct SubjectDetailView: View {
                 Section {
                     LabeledContent("Points", value: "\(subject.totalEarned.points) / \(subject.totalMax.points)")
                     LabeledContent("Needed to pass", value: subject.pointsNeededToPass.points)
+                }
+
+                Section("Timetable") {
+                    let slots = subject.slots.sorted {
+                        (weekdayOrder($0.weekday), $0.start) < (weekdayOrder($1.weekday), $1.start)
+                    }
+                    ForEach(slots) { slot in
+                        Button {
+                            editingSlot = slot
+                        } label: {
+                            LabeledContent {
+                                Text(slot.room)
+                            } label: {
+                                Text("\(weekdayName(slot.weekday, short: true)) \(slot.start.text)–\(slot.end.text)")
+                                Text(slot.kind.label)
+                            }
+                        }
+                        .tint(.primary)
+                    }
+                    .onDelete { offsets in store.deleteSlots(offsets.map { slots[$0].id }, from: subjectID) }
+                    Button("Add class") { showingAddSlot = true }
                 }
 
                 Section("Scores") {
@@ -75,7 +121,7 @@ struct SubjectDetailView: View {
                     let deadlines = store.deadlines(for: subjectID)
                     ForEach(deadlines) { deadline in
                         LabeledContent {
-                            Text(deadline.date.formatted(date: .abbreviated, time: .omitted))
+                            Text(deadline.date.dateLabel)
                         } label: {
                             Text(deadline.title)
                             Text(deadline.kind.label)
@@ -91,6 +137,12 @@ struct SubjectDetailView: View {
             }
             .sheet(isPresented: $showingAddDeadline) {
                 AddDeadlineSheet(subjectID: subjectID) { store.addDeadline($0) }
+            }
+            .sheet(isPresented: $showingAddSlot) {
+                SlotSheet { store.saveSlot($0, in: subjectID) }
+            }
+            .sheet(item: $editingSlot) { slot in
+                SlotSheet(existing: slot) { store.saveSlot($0, in: subjectID) }
             }
         } else {
             ContentUnavailableView("Subject not found", systemImage: "questionmark")

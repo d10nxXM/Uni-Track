@@ -51,10 +51,45 @@ final class AppStore {
 
     func deleteSubjects(at offsets: IndexSet) {
         let ids = Set(offsets.map { data.subjects[$0].id })
+        let slotIDs = Set(offsets.flatMap { data.subjects[$0].slots.map(\.id) })
         var new = data
         new.subjects.removeAll { ids.contains($0.id) }
         new.deadlines.removeAll { $0.subjectID.map(ids.contains) ?? false }
+        new.classChanges.removeAll { slotIDs.contains($0.slotID) }
         data = new
+    }
+
+    /// A stable color index for a subject (its position in the list).
+    func colorIndex(for subjectID: UUID) -> Int {
+        data.subjects.firstIndex { $0.id == subjectID } ?? 0
+    }
+
+    // MARK: Timetable
+
+    func saveSlot(_ slot: ClassSlot, in subjectID: UUID) {
+        guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }) else { return }
+        if let j = data.subjects[i].slots.firstIndex(where: { $0.id == slot.id }) {
+            data.subjects[i].slots[j] = slot
+        } else {
+            data.subjects[i].slots.append(slot)
+        }
+    }
+
+    func deleteSlots(_ ids: [UUID], from subjectID: UUID) {
+        guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }) else { return }
+        let ids = Set(ids)
+        var new = data
+        new.subjects[i].slots.removeAll { ids.contains($0.id) }
+        new.classChanges.removeAll { ids.contains($0.slotID) }
+        data = new
+    }
+
+    func setClassChange(_ change: ClassChange) {
+        data.setClassChange(change)
+    }
+
+    func removeClassChange(slotID: UUID, day: String) {
+        data.removeClassChange(slotID: slotID, day: day)
     }
 
     func addScore(_ score: ScoreItem, to subjectID: UUID) {
@@ -91,9 +126,9 @@ final class AppStore {
         data.habits.append(Habit(name: name))
     }
 
-    func toggleHabit(_ id: UUID) {
+    func toggleHabit(_ id: UUID, on day: Date = Date()) {
         guard let i = data.habits.firstIndex(where: { $0.id == id }) else { return }
-        data.habits[i].toggle()
+        data.habits[i].toggle(on: day)
     }
 
     // MARK: Notes

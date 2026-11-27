@@ -17,5 +17,6 @@ let package = Package(
         // SwiftUI app. Sources are wrapped in `#if canImport(SwiftUI)`,
         // so on Linux this target compiles to nothing.
         .target(name: "DionApp", dependencies: ["DionCore"]),
+        .testTarget(name: "DionCoreTests", dependencies: ["DionCore"]),
     ]
 )

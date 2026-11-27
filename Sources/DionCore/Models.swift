@@ -16,9 +16,23 @@ public struct Subject: Codable, Identifiable, Hashable, Sendable {
     public var name: String
     public var scores: [ScoreItem]
     public var passThreshold: Double
+    /// Weekly timetable for this subject.
+    public var slots: [ClassSlot]
 
-    public init(id: UUID = UUID(), name: String, scores: [ScoreItem] = [], passThreshold: Double = 50) {
+    public init(id: UUID = UUID(), name: String, scores: [ScoreItem] = [], passThreshold: Double = 50,
+                slots: [ClassSlot] = []) {
         self.id = id; self.name = name; self.scores = scores; self.passThreshold = passThreshold
+        self.slots = slots
+    }
+
+    // Fields added after the first version are optional when decoding, so older saved files keep loading.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        scores = try c.decodeIfPresent([ScoreItem].self, forKey: .scores) ?? []
+        passThreshold = try c.decodeIfPresent(Double.self, forKey: .passThreshold) ?? 50
+        slots = try c.decodeIfPresent([ClassSlot].self, forKey: .slots) ?? []
     }
 
     public var totalEarned: Double { scores.reduce(0) { $0 + $1.earned } }
@@ -70,8 +84,7 @@ public struct Habit: Codable, Identifiable, Hashable, Sendable {
     }
 
     static func dayKey(_ date: Date, calendar: Calendar) -> String {
-        let c = calendar.dateComponents([.year, .month, .day], from: date)
-        return String(format: "%04d-%02d-%02d", c.year ?? 0, c.month ?? 0, c.day ?? 0)
+        DayKey.make(date, calendar: calendar)
     }
 
     public func isDone(on date: Date = Date(), calendar: Calendar = .current) -> Bool {
@@ -104,6 +117,20 @@ public struct AppData: Codable, Sendable {
     public var deadlines: [Deadline] = []
     public var notes: [Note] = []
     public var habits: [Habit] = []
+    public var semester: Semester?
+    public var classChanges: [ClassChange] = []
 
     public init() {}
+
+    // Every field is optional when decoding, so files saved by older versions keep loading.
+    // When adding a field, add it here too.
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        subjects = try c.decodeIfPresent([Subject].self, forKey: .subjects) ?? []
+        deadlines = try c.decodeIfPresent([Deadline].self, forKey: .deadlines) ?? []
+        notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
+        habits = try c.decodeIfPresent([Habit].self, forKey: .habits) ?? []
+        semester = try c.decodeIfPresent(Semester.self, forKey: .semester)
+        classChanges = try c.decodeIfPresent([ClassChange].self, forKey: .classChanges) ?? []
+    }
 }
