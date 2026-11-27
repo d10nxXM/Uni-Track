@@ -129,6 +129,10 @@ announces it); points are filled in later when results come back.
   with colored symbols, class/plan/reminder rows tinted with their color, countdown chips for deadlines.
 - [x] Uni: subject letter badges, each subject page tinted with its color, average in indigo.
 - [x] Notes, hour grid, week view and widget use the same colors; widget background has a light indigo wash.
+- [x] Every tab has its own wash (`WashBackground` in DionTheme): Today the time-of-day sky, Uni indigo→purple,
+  Notes teal→lime; a subject's page and its notes use the subject's color. Uni: colored section headers,
+  Overview as three stat tiles, subject rows tinted. Notes: rows tinted by subject, tags as colored chips.
+- [x] Subject badges show the initials of each word ("Programski Jezici" → PJ, max 3 letters).
   (built 2026-11-27, not checked on a device yet)
 
 ## Technical notes

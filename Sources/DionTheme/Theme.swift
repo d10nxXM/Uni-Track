@@ -64,6 +64,47 @@ public enum Theme {
     }
 }
 
+// MARK: Tab colors
+
+extension Theme {
+    /// Each tab has its own wash at the top: Today follows the sky, Uni is indigo→purple, Notes teal→lime.
+    public static let uniWash: [Color] = [Color(rgb: (99, 102, 241)), Color(rgb: (168, 85, 247))]
+    public static let notesWash: [Color] = [Color(rgb: (45, 212, 191)), Color(rgb: (163, 230, 53))]
+
+    /// A subject page's wash: its color, fading out.
+    public static func subjectWash(_ color: Color) -> [Color] { [color, color.opacity(0.4)] }
+}
+
+/// A soft gradient across the top of a screen that fades into the grouped list background.
+/// Use with `.scrollContentBackground(.hidden)` on the list.
+public struct WashBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    let colors: [Color]
+    var height: CGFloat
+
+    public init(colors: [Color], height: CGFloat = 420) {
+        self.colors = colors; self.height = height
+    }
+
+    public var body: some View {
+        ZStack(alignment: .top) {
+            Color(.systemGroupedBackground)
+            LinearGradient(colors: colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                .opacity(scheme == .dark ? 0.45 : 0.38)
+                .frame(height: height)
+                .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear], startPoint: .top, endPoint: .bottom))
+        }
+        .ignoresSafeArea()
+    }
+}
+
+extension View {
+    /// The list shows `colors` as a wash at the top instead of plain grey.
+    public func washBackground(_ colors: [Color]) -> some View {
+        scrollContentBackground(.hidden).background { WashBackground(colors: colors) }
+    }
+}
+
 extension Color {
     init(rgb: (Int, Int, Int)) {
         self.init(red: Double(rgb.0) / 255, green: Double(rgb.1) / 255, blue: Double(rgb.2) / 255)

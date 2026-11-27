@@ -2,6 +2,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
 import DionCore
+import DionTheme
 
 /// A DionOS backup as a JSON file for the system file exporter.
 struct BackupDocument: FileDocument {
@@ -44,7 +45,7 @@ struct BackupSection: View {
             }
             Button("Import backup", systemImage: "square.and.arrow.down") { showingImporter = true }
         } header: {
-            Text("Backup")
+            SectionTitle("Backup", symbol: "externaldrive.fill", color: .blue)
         } footer: {
             Text("Saves everything (subjects, notes, plans, habits…) to one file in Files or iCloud Drive. Last export: \(lastExportText).")
         }

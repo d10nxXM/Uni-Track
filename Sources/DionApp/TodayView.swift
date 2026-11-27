@@ -408,23 +408,13 @@ private struct TodayHeader: View {
     }
 }
 
-/// A soft sky at the top of Today that follows the time of day and fades into the list background.
+/// The time-of-day sky at the top of Today.
 private struct SkyBackground: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         TimelineView(.everyMinute) { context in
             let part = Theme.DayPart(context.date)
-            ZStack(alignment: .top) {
-                Color(.systemGroupedBackground)
-                LinearGradient(colors: part.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
-                    .opacity(scheme == .dark ? 0.45 : 0.38)
-                    .frame(height: 420)
-                    .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear],
-                                         startPoint: .top, endPoint: .bottom))
-                    .animation(.easeInOut(duration: 1.5), value: part)
-            }
-            .ignoresSafeArea()
+            WashBackground(colors: part.colors)
+                .animation(.easeInOut(duration: 1.5), value: part)
         }
     }
 }

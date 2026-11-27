@@ -22,6 +22,12 @@ struct NotesView: View {
         return filter
     }
 
+    /// Teal→lime for all notes; a subject's own color when filtered to it.
+    private var activeFilterColors: [Color] {
+        if case .subject(let id) = activeFilter { return Theme.subjectWash(subjectColor(store.colorIndex(for: id))) }
+        return Theme.notesWash
+    }
+
     private var title: String {
         switch activeFilter {
         case .all: "Notes"
@@ -35,10 +41,11 @@ struct NotesView: View {
             let notes = store.data.notes(matching: query, filter: activeFilter)
             List {
                 ForEach(notes) { note in
+                    let color = note.subjectID.map { subjectColor(store.colorIndex(for: $0)) }
                     NavigationLink(value: NoteRoute(id: note.id)) {
-                        NoteRow(note: note, subjectName: store.subjectName(for: note.subjectID),
-                                color: note.subjectID.map { subjectColor(store.colorIndex(for: $0)) })
+                        NoteRow(note: note, subjectName: store.subjectName(for: note.subjectID), color: color)
                     }
+                    .tintedRow(color ?? Theme.notesWash[0])
                 }
                 .onDelete { offsets in store.deleteNotes(offsets.map { notes[$0].id }) }
             }
@@ -55,6 +62,7 @@ struct NotesView: View {
                     }
                 }
             }
+            .washBackground(activeFilterColors)
             .searchable(text: $query)
             .navigationTitle(title)
             .navigationDestination(for: NoteRoute.self) { NoteEditorView(noteID: $0.id) }
@@ -127,9 +135,17 @@ struct NoteRow: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
             if !note.tags.isEmpty {
-                Text(note.tags.map { "#\($0)" }.joined(separator: " "))
-                    .font(.caption2)
-                    .foregroundStyle(.tint)
+                HStack(spacing: 4) {
+                    ForEach(note.tags.prefix(4), id: \.self) { tag in
+                        Text("#\(tag)")
+                            .font(.caption2.weight(.semibold))
+                            .lineLimit(1)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 2)
+                            .foregroundStyle(color ?? Theme.teal)
+                            .background((color ?? Theme.teal).opacity(0.15), in: Capsule())
+                    }
+                }
             }
         }
     }
@@ -166,6 +182,10 @@ struct NoteEditorView: View {
                         }
                         .padding()
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .background {
+                        WashBackground(colors: note.subjectID.map { Theme.subjectWash(subjectColor(store.colorIndex(for: $0))) }
+                                       ?? Theme.notesWash)
                     }
                 } else {
                     Form {

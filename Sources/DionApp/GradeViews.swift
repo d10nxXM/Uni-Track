@@ -112,16 +112,15 @@ struct GradeOverviewSection: View {
 
     var body: some View {
         Section {
-            LabeledContent("Average") {
-                Text(summary.average.map(Self.format) ?? "–")
-                    .font(.title3.bold())
-                    .monospacedDigit()
-                    .foregroundStyle(summary.average == nil ? Color.secondary : Theme.indigo)
+            // Three colored tiles; they stack at very large text sizes.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { tiles }
+                VStack(spacing: 10) { tiles }
             }
-            LabeledContent("ECTS", value: "\(summary.ectsEarned.points) / \(summary.ectsTotal.points)")
-            LabeledContent("Passed", value: "\(summary.passedCount) of \(summary.subjectCount) subjects")
+            .listRowBackground(Color.clear)
+            .listRowInsets(EdgeInsets())
         } header: {
-            Text("Overview")
+            SectionTitle("Overview", symbol: "chart.bar.fill", color: Theme.indigo)
         } footer: {
             if !summary.passedWithoutECTS.isEmpty {
                 Text("No ECTS set for \(summary.passedWithoutECTS.joined(separator: ", ")), so not counted in the average.")
@@ -134,8 +133,41 @@ struct GradeOverviewSection: View {
         }
     }
 
+    @ViewBuilder private var tiles: some View {
+        StatTile(value: summary.average.map(Self.format) ?? "–", label: "Average", color: Theme.indigo)
+        StatTile(value: "\(summary.ectsEarned.points)/\(summary.ectsTotal.points)", label: "ECTS", color: Theme.teal)
+        StatTile(value: "\(summary.passedCount)/\(summary.subjectCount)", label: "Passed", color: .green)
+    }
+
     static func format(_ value: Double) -> String {
         value.formatted(.number.precision(.fractionLength(2)).locale(appLocale))
+    }
+}
+
+/// A number with a label on a soft colored card.
+struct StatTile: View {
+    let value: String
+    let label: String
+    let color: Color
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(.title2.bold())
+                .monospacedDigit()
+                .foregroundStyle(color)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .contentTransition(.numericText())
+            Text(label)
+                .font(.footnote.weight(.medium))
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(12)
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(color.opacity(0.1)))
+        .accessibilityElement(children: .combine)
     }
 }
 

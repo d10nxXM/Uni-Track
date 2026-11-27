@@ -21,16 +21,18 @@ struct UniView: View {
                     GradeOverviewSection(summary: store.data.gradeSummary)
                 }
 
-                Section("Semester") {
+                Section {
                     Button {
                         showingSemester = true
                     } label: {
                         LabeledContent("Dates", value: semesterText)
                     }
                     .tint(.primary)
+                } header: {
+                    SectionTitle("Semester", symbol: "calendar", color: Theme.teal)
                 }
 
-                Section("Subjects") {
+                Section {
                     if let prompt = store.data.setupPrompt() {
                         SetupPromptRow(prompt: prompt, semesterEnd: store.data.semester?.end) { showingSetup = true }
                     }
@@ -46,8 +48,11 @@ struct UniView: View {
                                 }
                             }
                         }
+                        .tintedRow(subjectColor(store.colorIndex(for: subject.id)))
                     }
                     .onDelete { store.deleteSubjects(at: $0) }
+                } header: {
+                    SectionTitle("Subjects", symbol: "books.vertical.fill", color: .purple)
                 }
 
                 BackupSection()
@@ -55,6 +60,7 @@ struct UniView: View {
             .sheet(isPresented: $showingSemester) {
                 SemesterSheet(semester: store.data.semester)
             }
+            .washBackground(Theme.uniWash)
             .navigationTitle("Uni")
             .navigationDestination(for: UUID.self) { SubjectDetailView(subjectID: $0) }
             .navigationDestination(for: PartRoute.self) { PartDetailView(route: $0) }
@@ -170,6 +176,7 @@ struct SubjectDetailView: View {
                     Button("Add deadline") { showingAddDeadline = true }
                 }
             }
+            .washBackground(Theme.subjectWash(subjectColor(store.colorIndex(for: subjectID))))
             .navigationTitle(subject.name)
             // Buttons and links on a subject's page use its color.
             .tint(subjectColor(store.colorIndex(for: subjectID)))
