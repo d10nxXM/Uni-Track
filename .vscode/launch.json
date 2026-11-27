@@ -1,0 +1,24 @@
+{
+    "configurations": [
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:DionOS}",
+            "name": "Debug DionOS",
+            "target": "DionOS",
+            "configuration": "debug",
+            "preLaunchTask": "swift: Build Debug DionOS"
+        },
+        {
+            "type": "swift",
+            "request": "launch",
+            "args": [],
+            "cwd": "${workspaceFolder:DionOS}",
+            "name": "Release DionOS",
+            "target": "DionOS",
+            "configuration": "release",
+            "preLaunchTask": "swift: Build Release DionOS"
+        }
+    ]
+}
