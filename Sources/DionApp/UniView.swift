@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 struct UniView: View {
     @Environment(AppStore.self) private var store
@@ -36,9 +37,7 @@ struct UniView: View {
                     ForEach(store.data.subjects) { subject in
                         NavigationLink(value: subject.id) {
                             HStack(spacing: 12) {
-                                Circle()
-                                    .fill(subjectColor(store.colorIndex(for: subject.id)))
-                                    .frame(width: 10, height: 10)
+                                SubjectBadge(name: subject.name, color: subjectColor(store.colorIndex(for: subject.id)))
                                 VStack(alignment: .leading) {
                                     Text(subject.name)
                                     Text(subjectStatusText(subject))
@@ -121,7 +120,7 @@ struct SubjectDetailView: View {
                     let notes = store.data.notes(filter: .subject(subjectID))
                     ForEach(notes) { note in
                         NavigationLink(value: NoteRoute(id: note.id)) {
-                            NoteRow(note: note)
+                            NoteRow(note: note, color: subjectColor(store.colorIndex(for: subjectID)))
                         }
                     }
                     .onDelete { offsets in store.deleteNotes(offsets.map { notes[$0].id }) }
@@ -172,6 +171,8 @@ struct SubjectDetailView: View {
                 }
             }
             .navigationTitle(subject.name)
+            // Buttons and links on a subject's page use its color.
+            .tint(subjectColor(store.colorIndex(for: subjectID)))
             .navigationDestination(item: $newNote) { NoteEditorView(noteID: $0.id) }
             .sheet(isPresented: $showingAddPart) {
                 PartSheet { store.savePart($0, in: subjectID) }
@@ -226,6 +227,22 @@ struct AddDeadlineSheet: View {
                 }
             }
         }
+    }
+}
+/// Rounded square with the subject's first letter, filled with its color.
+struct SubjectBadge: View {
+    let name: String
+    let color: Color
+
+    var body: some View {
+        Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
+            .font(.headline)
+            .foregroundStyle(.white)
+            .frame(width: 34, height: 34)
+            .background(
+                LinearGradient(colors: [color, color.opacity(0.75)], startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .accessibilityHidden(true)
     }
 }
 #endif

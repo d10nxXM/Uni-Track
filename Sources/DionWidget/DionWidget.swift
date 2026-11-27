@@ -2,6 +2,7 @@
 import WidgetKit
 import SwiftUI
 import DionCore
+import DionTheme
 
 @main
 struct DionWidgets: WidgetBundle {
@@ -68,8 +69,6 @@ struct Provider: TimelineProvider {
 
 // MARK: Views
 
-/// Same palette as the app (Sources/DionApp/DionApp.swift).
-private let subjectColors: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .indigo, .brown]
 
 struct TodayWidgetView: View {
     @Environment(\.widgetFamily) private var family
@@ -94,7 +93,12 @@ struct TodayWidgetView: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
-        .containerBackground(.fill.tertiary, for: .widget)
+        .containerBackground(for: .widget) {
+            // A hint of the app's indigo instead of plain grey.
+            LinearGradient(colors: [Theme.indigo.opacity(0.16), Theme.teal.opacity(0.08)],
+                           startPoint: .topLeading, endPoint: .bottomTrailing)
+        }
+        .tint(Theme.accent)
     }
 
     // MARK: Families
@@ -200,6 +204,7 @@ struct TodayWidgetView: View {
             Spacer(minLength: 2)
             Text(daysLeftText(days))
                 .foregroundStyle(days <= 3 ? Color.red : Color.secondary)
+                .fontWeight(days <= 3 ? .semibold : .regular)
         }
         .font(.caption2)
     }
@@ -225,9 +230,9 @@ struct TodayWidgetView: View {
 
     private func color(for item: UpcomingItem) -> Color {
         switch item.entry {
-        case .classSession(let s): subjectColors[(entry.colorIndex[s.subjectID] ?? 0) % subjectColors.count]
-        case .event: .blue
-        case .reminder: .orange
+        case .classSession(let s): Theme.subject(entry.colorIndex[s.subjectID] ?? 0)
+        case .event: Theme.plan
+        case .reminder: Theme.reminder
         }
     }
 }

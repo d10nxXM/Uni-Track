@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 struct TodayView: View {
     private enum SheetKind: Identifiable {
@@ -42,6 +43,10 @@ struct TodayView: View {
         }
     }
 
+    private var classCount: Int {
+        store.data.classes(on: selectedDay).filter { $0.status != .cancelled }.count
+    }
+
     private var emptyScheduleText: String {
         if store.data.subjects.allSatisfy({ $0.slots.isEmpty }) {
             return "Nothing planned. Tap + for a plan or reminder."
@@ -55,16 +60,25 @@ struct TodayView: View {
     var body: some View {
         NavigationStack {
             List {
+                Section {
+                    TodayHeader(day: selectedDay, isToday: isToday,
+                                classes: classCount, due: dueItems.count,
+                                todos: store.data.todos(on: selectedDay).filter { !$0.isDone }.count)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 4, leading: 4, bottom: 0, trailing: 4))
+                }
                 scheduleSection
                 todoSection
                 deadlineSection
                 habitSection
             }
+            .scrollContentBackground(.hidden)
+            .background { SkyBackground() }
             .safeAreaInset(edge: .top, spacing: 0) {
                 WeekStrip(selection: $selectedDay)
                     .padding(.horizontal, 8)
                     .padding(.vertical, 6)
-                    .background(.bar)
+                    .background(.ultraThinMaterial)
             }
             .navigationTitle(isToday ? "Today" : selectedDay.dayLabel)
             .navigationBarTitleDisplayMode(.inline)
@@ -124,7 +138,7 @@ struct TodayView: View {
             }
         } header: {
             HStack {
-                Text("Schedule")
+                SectionTitle("Schedule", symbol: "calendar", color: Theme.indigo)
                 Spacer()
                 Picker("Style", selection: $scheduleAsGrid.animation(Motion.ui)) {
                     Image(systemName: "list.bullet").tag(false)
@@ -158,6 +172,7 @@ struct TodayView: View {
                                  hasNotes: !store.data.notes(for: session).isEmpty)
                     }
                     .tint(.primary)
+                    .tintedRow(session.status == .cancelled ? .gray : subjectColor(store.colorIndex(for: session.subjectID)))
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         if session.status != .cancelled {
                             Button("Present", systemImage: "checkmark") { Motion.commit { store.setAttendance(.present, for: session) } }
@@ -177,6 +192,7 @@ struct TodayView: View {
                         EventRow(event: event)
                     }
                     .tint(.primary)
+                    .tintedRow(Theme.plan)
                 case .reminder(let reminder):
                     Button {
                         sheet = .editReminder(reminder)
@@ -186,13 +202,14 @@ struct TodayView: View {
                         }
                     }
                     .tint(.primary)
+                    .tintedRow(reminder.isDone ? .gray : Theme.reminder)
                 }
             }
         }
     }
 
     private var todoSection: some View {
-        Section("To-do") {
+        Section {
             let todos = store.data.todos(on: selectedDay)
             let selectedKey = DayKey.make(selectedDay)
             ForEach(todos) { todo in
@@ -210,23 +227,28 @@ struct TodayView: View {
                 Button("Add", action: addTodo)
                     .disabled(newTodo.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+        } header: {
+            SectionTitle("To-do", symbol: "checklist", color: Theme.teal)
         }
     }
 
     private var deadlineSection: some View {
-        Section(isToday ? "Upcoming deadlines" : "Deadlines") {
+        Section {
             if dueItems.isEmpty {
                 Text(isToday ? "No upcoming deadlines" : "Nothing due")
                     .foregroundStyle(.secondary)
             }
             ForEach(dueItems) { item in
-                DueItemRow(item: item, subjectName: store.subjectName(for: item.subjectID))
+                DueItemRow(item: item, subjectName: store.subjectName(for: item.subjectID),
+                           color: item.subjectID.map { subjectColor(store.colorIndex(for: $0)) })
             }
+        } header: {
+            SectionTitle(isToday ? "Upcoming deadlines" : "Deadlines", symbol: "flag.fill", color: .pink)
         }
     }
 
     private var habitSection: some View {
-        Section("Habits") {
+        Section {
             ForEach(store.data.habits) { habit in
                 let done = habit.isDone(on: selectedDay)
                 Button {
@@ -242,7 +264,8 @@ struct TodayView: View {
                         Text("🔥 \(habit.streak())")
                             .monospacedDigit()
                             .contentTransition(.numericText(value: Double(habit.streak())))
-                            .foregroundStyle(.secondary)
+                            .foregroundStyle(habit.streak() > 0 ? Theme.habit : Color.secondary)
+                            .fontWeight(habit.streak() > 0 ? .semibold : .regular)
                     }
                 }
             }
@@ -254,6 +277,8 @@ struct TodayView: View {
                 Button("Add", action: addHabit)
                     .disabled(newHabit.trimmingCharacters(in: .whitespaces).isEmpty)
             }
+        } header: {
+            SectionTitle("Habits", symbol: "flame.fill", color: Theme.habit)
         }
     }
 
@@ -273,10 +298,14 @@ struct TodayView: View {
 private struct DueItemRow: View {
     let item: DueItem
     let subjectName: String?
+    var color: Color?
 
     var body: some View {
         let days = item.daysLeft()
-        HStack {
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: 2)
+                .fill(color ?? Color.secondary)
+                .frame(width: 4)
             VStack(alignment: .leading) {
                 Text(item.title)
                 Text([subjectName, item.label].compactMap { $0 }.joined(separator: " · "))
@@ -284,9 +313,118 @@ private struct DueItemRow: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            Text(daysLeftText(days))
-                .monospacedDigit()
-                .foregroundStyle(days <= 3 ? Color.red : Color.secondary)
+            CountdownChip(days: days)
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// "3 days" in a capsule colored by urgency.
+struct CountdownChip: View {
+    let days: Int
+
+    var body: some View {
+        let color = Theme.urgency(daysLeft: days)
+        Text(daysLeftText(days))
+            .font(.caption.weight(.semibold))
+            .monospacedDigit()
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .foregroundStyle(color)
+            .background(color.opacity(0.15), in: Capsule())
+    }
+}
+
+/// Section header with a colored symbol, like the lists in Reminders.
+struct SectionTitle: View {
+    let title: String
+    let symbol: String
+    let color: Color
+
+    init(_ title: String, symbol: String, color: Color) {
+        self.title = title; self.symbol = symbol; self.color = color
+    }
+
+    var body: some View {
+        Label {
+            Text(title)
+        } icon: {
+            Image(systemName: symbol).foregroundStyle(color)
+        }
+    }
+}
+
+/// Greeting (or the date) and a line of colored counts at the top of Today.
+private struct TodayHeader: View {
+    let day: Date
+    let isToday: Bool
+    let classes: Int
+    let due: Int
+    let todos: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            if isToday {
+                Text(Theme.DayPart(Date()).greeting)
+                    .font(.largeTitle.bold())
+                Text(day.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(appLocale)))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(day.formatted(.dateTime.weekday(.wide).locale(appLocale)))
+                    .font(.largeTitle.bold())
+                Text(day.formatted(.dateTime.day().month(.wide).year().locale(appLocale)))
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(.secondary)
+            }
+            // Wraps onto a second line at large text sizes instead of truncating.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 6) { chips }
+                VStack(alignment: .leading, spacing: 6) { chips }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder private var chips: some View {
+        if classes + due + todos == 0 {
+            chip("Nothing planned", symbol: "sun.max", color: Theme.teal)
+        }
+        if classes > 0 { chip(classes == 1 ? "1 class" : "\(classes) classes", symbol: "book.fill", color: Theme.indigo) }
+        if due > 0 { chip("\(due) due", symbol: "flag.fill", color: .pink) }
+        if todos > 0 { chip(todos == 1 ? "1 to-do" : "\(todos) to-dos", symbol: "checklist", color: Theme.teal) }
+    }
+
+    private func chip(_ text: String, symbol: String, color: Color) -> some View {
+        Label(text, systemImage: symbol)
+            .font(.footnote.weight(.semibold))
+            .lineLimit(1)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 5)
+            .foregroundStyle(color)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().fill(color.opacity(0.12)))
+    }
+}
+
+/// A soft sky at the top of Today that follows the time of day and fades into the list background.
+private struct SkyBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        TimelineView(.everyMinute) { context in
+            let part = Theme.DayPart(context.date)
+            ZStack(alignment: .top) {
+                Color(.systemGroupedBackground)
+                LinearGradient(colors: part.colors, startPoint: .topLeading, endPoint: .bottomTrailing)
+                    .opacity(scheme == .dark ? 0.45 : 0.38)
+                    .frame(height: 420)
+                    .mask(LinearGradient(colors: [.black, .black.opacity(0.6), .clear],
+                                         startPoint: .top, endPoint: .bottom))
+                    .animation(.easeInOut(duration: 1.5), value: part)
+            }
+            .ignoresSafeArea()
         }
     }
 }

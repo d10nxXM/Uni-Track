@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 // MARK: Week strip
 
@@ -243,7 +244,7 @@ struct ClassChangeSheet: View {
                     let notes = store.data.notes(for: session)
                     ForEach(notes) { note in
                         NavigationLink(value: NoteRoute(id: note.id)) {
-                            NoteRow(note: note)
+                            NoteRow(note: note, color: subjectColor(store.colorIndex(for: session.subjectID)))
                         }
                     }
                     Button(notes.isEmpty ? "Write notes for this class" : "Another note", systemImage: "square.and.pencil") {

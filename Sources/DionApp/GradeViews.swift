@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 /// Navigation value for a grade part's page.
 struct PartRoute: Hashable {
@@ -113,8 +114,9 @@ struct GradeOverviewSection: View {
         Section {
             LabeledContent("Average") {
                 Text(summary.average.map(Self.format) ?? "–")
-                    .font(.body.bold())
+                    .font(.title3.bold())
                     .monospacedDigit()
+                    .foregroundStyle(summary.average == nil ? Color.secondary : Theme.indigo)
             }
             LabeledContent("ECTS", value: "\(summary.ectsEarned.points) / \(summary.ectsTotal.points)")
             LabeledContent("Passed", value: "\(summary.passedCount) of \(summary.subjectCount) subjects")

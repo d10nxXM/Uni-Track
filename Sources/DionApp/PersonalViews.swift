@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 // MARK: Timeline rows
 
@@ -16,7 +17,7 @@ struct EventRow: View {
             .frame(width: 46, alignment: .trailing)
 
             RoundedRectangle(cornerRadius: 2)
-                .fill(Color.gray)
+                .fill(Theme.plan)
                 .frame(width: 4)
 
             VStack(alignment: .leading, spacing: 2) {
@@ -44,7 +45,7 @@ struct ReminderRow: View {
 
             Image(systemName: "bell.fill")
                 .font(.caption)
-                .foregroundStyle(reminder.isDone ? Color.secondary : Color.orange)
+                .foregroundStyle(reminder.isDone ? Color.secondary : Theme.reminder)
                 .frame(width: 4)
 
             VStack(alignment: .leading, spacing: 2) {

@@ -2,6 +2,7 @@
 import SwiftUI
 import UserNotifications
 import DionCore
+import DionTheme
 
 @main
 struct DionApp: App {
@@ -33,6 +34,7 @@ struct RootView: View {
             NotesView()
                 .tabItem { Label("Notes", systemImage: "note.text") }
         }
+        .tint(Theme.accent)
         .alert(
             "Something went wrong",
             isPresented: Binding(
@@ -83,11 +85,9 @@ func weekdayName(_ weekday: Int, short: Bool = false) -> String {
     return short ? String(name.prefix(3)) : name
 }
 
-/// Keep in sync with the widget's copy in Sources/DionWidget.
-private let subjectColors: [Color] = [.blue, .orange, .green, .purple, .pink, .teal, .indigo, .brown]
-
+/// The subject's color (palette in Sources/DionTheme, shared with the widget).
 func subjectColor(_ index: Int) -> Color {
-    subjectColors[index % subjectColors.count]
+    Theme.subject(index)
 }
 
 extension TimeOfDay {

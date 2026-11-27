@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 /// Navigation value for opening a note (distinct from a subject's UUID).
 struct NoteRoute: Hashable {
@@ -35,7 +36,8 @@ struct NotesView: View {
             List {
                 ForEach(notes) { note in
                     NavigationLink(value: NoteRoute(id: note.id)) {
-                        NoteRow(note: note, subjectName: store.subjectName(for: note.subjectID))
+                        NoteRow(note: note, subjectName: store.subjectName(for: note.subjectID),
+                                color: note.subjectID.map { subjectColor(store.colorIndex(for: $0)) })
                     }
                 }
                 .onDelete { offsets in store.deleteNotes(offsets.map { notes[$0].id }) }
@@ -90,6 +92,8 @@ struct NotesView: View {
 struct NoteRow: View {
     let note: Note
     var subjectName: String?
+    /// The linked subject's color, shown as a bar on the left.
+    var color: Color?
 
     /// First line with text, without Markdown markers.
     private var preview: String? {
@@ -101,6 +105,16 @@ struct NoteRow: View {
     }
 
     var body: some View {
+        HStack(spacing: 10) {
+            if let color {
+                RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 4)
+            }
+            details
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var details: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(note.title.isEmpty ? "Untitled" : note.title)
             if let preview, !preview.isEmpty {

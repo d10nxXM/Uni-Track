@@ -122,6 +122,15 @@ announces it); points are filled in later when results come back.
 - [x] Reduce Motion: no scaling, slides become cross-fades.
   (built 2026-11-27, not checked on a device yet)
 
+## Phase 10 — Color
+- [x] `DionTheme` target shared by app and widget: indigo accent (from the icon), teal for plans, amber for
+  reminders and habits, subject palette, urgency colors; light and dark values for custom colors.
+- [x] Today: sky gradient that follows the time of day, greeting + date, colored count chips, section headers
+  with colored symbols, class/plan/reminder rows tinted with their color, countdown chips for deadlines.
+- [x] Uni: subject letter badges, each subject page tinted with its color, average in indigo.
+- [x] Notes, hour grid, week view and widget use the same colors; widget background has a light indigo wash.
+  (built 2026-11-27, not checked on a device yet)
+
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes
   old `dionos.json` files fail to decode. Before adding fields, give the models a custom `init(from:)`

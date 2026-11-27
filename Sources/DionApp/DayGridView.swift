@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 /// The day as an hour grid: classes and plans as blocks, reminders as markers, a line for now.
 struct DayGridView: View {
@@ -91,7 +92,7 @@ struct DayGridView: View {
         .foregroundStyle(.white)
         .padding(.horizontal, 6)
         .frame(height: 18)
-        .background(Color.orange.opacity(reminder.isDone ? 0.5 : 1), in: Capsule())
+        .background(Theme.reminder.opacity(reminder.isDone ? 0.5 : 1), in: Capsule())
     }
 }
 
@@ -103,8 +104,8 @@ private struct BlockView: View {
     private var color: Color {
         switch entry {
         case .classSession(let s): subjectColor(store.colorIndex(for: s.subjectID))
-        case .event: .blue
-        case .reminder: .orange
+        case .event: Theme.plan
+        case .reminder: Theme.reminder
         }
     }
 

@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import SwiftUI
 import DionCore
+import DionTheme
 
 /// The whole week at a glance. Tapping a day opens it on the Today tab.
 struct WeekView: View {
@@ -113,9 +114,9 @@ private struct DaySummaryView: View {
                          struck: s.status == .cancelled,
                          badge: s.status == .changed ? "changed" : (s.status == .cancelled ? "cancelled" : nil))
                 case .event(let e):
-                    line(time: "\(TimeOfDay(e.start).text)–\(TimeOfDay(e.end).text)", color: .blue, text: e.title)
+                    line(time: "\(TimeOfDay(e.start).text)–\(TimeOfDay(e.end).text)", color: Theme.plan, text: e.title)
                 case .reminder(let r):
-                    line(time: TimeOfDay(r.date).text, color: .orange, text: "🔔 \(r.title)", struck: r.isDone)
+                    line(time: TimeOfDay(r.date).text, color: Theme.reminder, text: "🔔 \(r.title)", struck: r.isDone)
                 }
             }
             ForEach(day.due) { item in
