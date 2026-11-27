@@ -34,12 +34,14 @@ Planned from an interview on 2026-11-27. Build phases in order; tick items off a
 - [x] Test target `DionCoreTests` (`swift test`).
 - [ ] Later: a real hour-grid calendar view once own events exist (phase 2).
 
-## Phase 2 — Own items + notifications
-- [ ] Models: `Event` (start–end), `Reminder` (date/time, done), `Todo` (day, done).
-- [ ] Quick-add on Today (one button → choose plan / reminder / to-do).
-- [ ] Show them on the timeline; to-dos as a checklist for the day.
-- [ ] Local notifications: reminders at their time; deadlines at −7d, −3d, −1d, and the morning of.
-      Reschedule all on every change (iOS keeps max 64 pending, so schedule the nearest ones first).
+## Phase 2 — Own items + notifications  ← built 2026-11-27, testing on the phone
+- [x] Models: `Event` (start–end), `Reminder` (date/time, done), `Todo` (day, done).
+- [x] Quick-add on Today (+ menu → plan / reminder / to-do).
+- [x] Timeline (`AppData.agenda(on:)`) merges classes, plans and reminders by time; to-dos as a
+      checklist for the day; unfinished to-dos from earlier days carry over to today.
+- [x] Local notifications (`AppData.notificationPlan`): reminders at their time; deadlines at
+      −7d, −3d, −1d (18:00) and 08:00 on the day. All rescheduled after every change and when
+      the app opens; the nearest 60 are kept (iOS max is 64).
 
 ## Phase 3 — Subjects: grade parts, notes, grades
 Designed 2026-11-27. The grade breakdown is entered at the start of the semester (the professor

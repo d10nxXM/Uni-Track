@@ -15,6 +15,7 @@ final class AppStore {
     @ObservationIgnored private let storage: Storage
     /// False if the existing file couldn't be read, so we never overwrite it with empty data.
     @ObservationIgnored private var canSave = true
+    @ObservationIgnored private let notifications = NotificationScheduler()
 
     init(storage: Storage = Storage(fileURL: URL.documentsDirectory.appending(path: "dionos.json"))) {
         self.storage = storage
@@ -34,6 +35,65 @@ final class AppStore {
         } catch {
             lastError = "Couldn't save: \(error.localizedDescription)"
         }
+        notifications.reschedule(data)
+    }
+
+    // MARK: Notifications
+
+    func requestNotificationPermission() async {
+        await notifications.requestPermission()
+        notifications.reschedule(data)
+    }
+
+    func rescheduleNotifications() {
+        notifications.reschedule(data)
+    }
+
+    // MARK: Plans, reminders, to-dos
+
+    func saveEvent(_ event: Event) {
+        if let i = data.events.firstIndex(where: { $0.id == event.id }) {
+            data.events[i] = event
+        } else {
+            data.events.append(event)
+        }
+    }
+
+    func deleteEvent(_ id: UUID) {
+        data.events.removeAll { $0.id == id }
+    }
+
+    func saveReminder(_ reminder: Reminder) {
+        if let i = data.reminders.firstIndex(where: { $0.id == reminder.id }) {
+            data.reminders[i] = reminder
+        } else {
+            data.reminders.append(reminder)
+        }
+    }
+
+    func deleteReminder(_ id: UUID) {
+        data.reminders.removeAll { $0.id == id }
+    }
+
+    func toggleReminder(_ id: UUID) {
+        guard let i = data.reminders.firstIndex(where: { $0.id == id }) else { return }
+        data.reminders[i].isDone.toggle()
+    }
+
+    func addTodo(_ title: String, on day: Date) {
+        let title = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !title.isEmpty else { return }
+        data.todos.append(Todo(title: title, day: DayKey.make(day)))
+    }
+
+    func toggleTodo(_ id: UUID) {
+        guard let i = data.todos.firstIndex(where: { $0.id == id }) else { return }
+        data.todos[i].isDone.toggle()
+    }
+
+    func deleteTodos(_ ids: [UUID]) {
+        let ids = Set(ids)
+        data.todos.removeAll { ids.contains($0.id) }
     }
 
     // MARK: Subjects

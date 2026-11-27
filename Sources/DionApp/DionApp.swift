@@ -1,10 +1,15 @@
 #if canImport(SwiftUI)
 import SwiftUI
+import UserNotifications
 import DionCore
 
 @main
 struct DionApp: App {
     @State private var store = AppStore()
+
+    init() {
+        UNUserNotificationCenter.current().delegate = NotificationDelegate.shared
+    }
 
     var body: some Scene {
         WindowGroup {
@@ -17,6 +22,7 @@ struct DionApp: App {
 
 struct RootView: View {
     @Environment(AppStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView {
@@ -37,6 +43,13 @@ struct RootView: View {
             Button("OK", role: .cancel) {}
         } message: {
             Text(store.lastError ?? "")
+        }
+        .task {
+            await store.requestNotificationPermission()
+        }
+        .onChange(of: scenePhase) {
+            // Only the nearest notifications are scheduled, so top them up whenever the app is opened.
+            if scenePhase == .active { store.rescheduleNotifications() }
         }
     }
 }
@@ -91,16 +104,6 @@ extension ClassSlot.Kind {
 extension TimeOfDay {
     /// For DatePicker bindings: this time on today's date.
     var asDate: Date { date(on: Date()) }
-}
-
-extension Deadline.Kind {
-    var label: String {
-        switch self {
-        case .colloquium: "Colloquium"
-        case .exam: "Exam"
-        case .homework: "Homework"
-        }
-    }
 }
 
 extension Double {

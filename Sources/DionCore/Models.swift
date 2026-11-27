@@ -119,6 +119,9 @@ public struct AppData: Codable, Sendable {
     public var habits: [Habit] = []
     public var semester: Semester?
     public var classChanges: [ClassChange] = []
+    public var events: [Event] = []
+    public var reminders: [Reminder] = []
+    public var todos: [Todo] = []
 
     public init() {}
 
@@ -132,5 +135,8 @@ public struct AppData: Codable, Sendable {
         habits = try c.decodeIfPresent([Habit].self, forKey: .habits) ?? []
         semester = try c.decodeIfPresent(Semester.self, forKey: .semester)
         classChanges = try c.decodeIfPresent([ClassChange].self, forKey: .classChanges) ?? []
+        events = try c.decodeIfPresent([Event].self, forKey: .events) ?? []
+        reminders = try c.decodeIfPresent([Reminder].self, forKey: .reminders) ?? []
+        todos = try c.decodeIfPresent([Todo].self, forKey: .todos) ?? []
     }
 }

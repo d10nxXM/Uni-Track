@@ -3,10 +3,28 @@ import SwiftUI
 import DionCore
 
 struct TodayView: View {
+    private enum SheetKind: Identifiable {
+        case classChange(ClassSession)
+        case newEvent, editEvent(Event)
+        case newReminder, editReminder(Reminder)
+
+        var id: String {
+            switch self {
+            case .classChange(let s): "class-\(s.id)"
+            case .newEvent: "new-event"
+            case .editEvent(let e): "event-\(e.id)"
+            case .newReminder: "new-reminder"
+            case .editReminder(let r): "reminder-\(r.id)"
+            }
+        }
+    }
+
     @Environment(AppStore.self) private var store
     @State private var selectedDay = Calendar.current.startOfDay(for: Date())
-    @State private var editingClass: ClassSession?
+    @State private var sheet: SheetKind?
+    @State private var newTodo = ""
     @State private var newHabit = ""
+    @FocusState private var todoFieldFocused: Bool
 
     private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
 
@@ -19,71 +37,23 @@ struct TodayView: View {
         }
     }
 
-    private var noClassesText: String {
-        if let semester = store.data.semester, !semester.contains(selectedDay) {
-            return "Outside the semester"
-        }
+    private var emptyScheduleText: String {
         if store.data.subjects.allSatisfy({ $0.slots.isEmpty }) {
-            return "No timetable yet. Add classes in Uni → a subject → Timetable."
+            return "Nothing planned. Add classes in Uni → a subject → Timetable, or tap + for a plan or reminder."
         }
-        return "No classes"
+        if let semester = store.data.semester, !semester.contains(selectedDay) {
+            return "Nothing planned (outside the semester)"
+        }
+        return "Nothing planned"
     }
 
     var body: some View {
         NavigationStack {
             List {
-                Section("Classes") {
-                    let classes = store.data.classes(on: selectedDay)
-                    if classes.isEmpty {
-                        Text(noClassesText).foregroundStyle(.secondary)
-                    }
-                    ForEach(classes) { session in
-                        Button {
-                            editingClass = session
-                        } label: {
-                            ClassRow(session: session, color: subjectColor(store.colorIndex(for: session.subjectID)))
-                        }
-                        .tint(.primary)
-                    }
-                }
-
-                Section(isToday ? "Upcoming deadlines" : "Deadlines") {
-                    if deadlines.isEmpty {
-                        Text(isToday ? "No upcoming deadlines" : "Nothing due")
-                            .foregroundStyle(.secondary)
-                    }
-                    ForEach(deadlines) { deadline in
-                        DeadlineRow(deadline: deadline, subjectName: store.subjectName(for: deadline.subjectID))
-                    }
-                }
-
-                Section("Habits") {
-                    ForEach(store.data.habits) { habit in
-                        let done = habit.isDone(on: selectedDay)
-                        Button {
-                            store.toggleHabit(habit.id, on: selectedDay)
-                        } label: {
-                            HStack {
-                                Image(systemName: done ? "checkmark.circle.fill" : "circle")
-                                    .foregroundStyle(done ? Color.green : Color.secondary)
-                                Text(habit.name)
-                                    .foregroundStyle(.primary)
-                                Spacer()
-                                Text("🔥 \(habit.streak())")
-                                    .monospacedDigit()
-                                    .foregroundStyle(.secondary)
-                            }
-                        }
-                    }
-                    .onDelete { store.data.habits.remove(atOffsets: $0) }
-
-                    HStack {
-                        TextField("New habit", text: $newHabit)
-                            .onSubmit(addHabit)
-                        Button("Add", action: addHabit)
-                            .disabled(newHabit.trimmingCharacters(in: .whitespaces).isEmpty)
-                    }
-                }
+                scheduleSection
+                todoSection
+                deadlineSection
+                habitSection
             }
             .safeAreaInset(edge: .top, spacing: 0) {
                 WeekStrip(selection: $selectedDay)
@@ -94,14 +64,138 @@ struct TodayView: View {
             .navigationTitle(isToday ? "Today" : selectedDay.dayLabel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                if !isToday {
-                    Button("Today") { selectedDay = Calendar.current.startOfDay(for: Date()) }
+                ToolbarItem(placement: .topBarLeading) {
+                    if !isToday {
+                        Button("Today") { selectedDay = Calendar.current.startOfDay(for: Date()) }
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button("Plan", systemImage: "calendar") { sheet = .newEvent }
+                        Button("Reminder", systemImage: "bell") { sheet = .newReminder }
+                        Button("To-do", systemImage: "checklist") { todoFieldFocused = true }
+                    } label: {
+                        Image(systemName: "plus")
+                    }
                 }
             }
-            .sheet(item: $editingClass) { session in
-                ClassChangeSheet(session: session)
+            .sheet(item: $sheet) { sheet in
+                switch sheet {
+                case .classChange(let session): ClassChangeSheet(session: session)
+                case .newEvent: EventSheet(day: selectedDay)
+                case .editEvent(let event): EventSheet(existing: event, day: selectedDay)
+                case .newReminder: ReminderSheet(day: selectedDay)
+                case .editReminder(let reminder): ReminderSheet(existing: reminder, day: selectedDay)
+                }
             }
         }
+    }
+
+    // MARK: Sections
+
+    private var scheduleSection: some View {
+        Section("Schedule") {
+            let agenda = store.data.agenda(on: selectedDay)
+            if agenda.isEmpty {
+                Text(emptyScheduleText).foregroundStyle(.secondary)
+            }
+            ForEach(agenda) { entry in
+                switch entry {
+                case .classSession(let session):
+                    Button {
+                        sheet = .classChange(session)
+                    } label: {
+                        ClassRow(session: session, color: subjectColor(store.colorIndex(for: session.subjectID)))
+                    }
+                    .tint(.primary)
+                case .event(let event):
+                    Button {
+                        sheet = .editEvent(event)
+                    } label: {
+                        EventRow(event: event)
+                    }
+                    .tint(.primary)
+                case .reminder(let reminder):
+                    Button {
+                        sheet = .editReminder(reminder)
+                    } label: {
+                        ReminderRow(reminder: reminder) { store.toggleReminder(reminder.id) }
+                    }
+                    .tint(.primary)
+                }
+            }
+        }
+    }
+
+    private var todoSection: some View {
+        Section("To-do") {
+            let todos = store.data.todos(on: selectedDay)
+            let selectedKey = DayKey.make(selectedDay)
+            ForEach(todos) { todo in
+                TodoRow(todo: todo,
+                        carriedOverFrom: todo.day == selectedKey ? nil : DayKey.date(todo.day)?.dayLabel) {
+                    store.toggleTodo(todo.id)
+                }
+            }
+            .onDelete { offsets in store.deleteTodos(offsets.map { todos[$0].id }) }
+
+            HStack {
+                TextField("New to-do", text: $newTodo)
+                    .focused($todoFieldFocused)
+                    .onSubmit(addTodo)
+                Button("Add", action: addTodo)
+                    .disabled(newTodo.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+    }
+
+    private var deadlineSection: some View {
+        Section(isToday ? "Upcoming deadlines" : "Deadlines") {
+            if deadlines.isEmpty {
+                Text(isToday ? "No upcoming deadlines" : "Nothing due")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(deadlines) { deadline in
+                DeadlineRow(deadline: deadline, subjectName: store.subjectName(for: deadline.subjectID))
+            }
+        }
+    }
+
+    private var habitSection: some View {
+        Section("Habits") {
+            ForEach(store.data.habits) { habit in
+                let done = habit.isDone(on: selectedDay)
+                Button {
+                    store.toggleHabit(habit.id, on: selectedDay)
+                } label: {
+                    HStack {
+                        Image(systemName: done ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(done ? Color.green : Color.secondary)
+                        Text(habit.name)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Text("🔥 \(habit.streak())")
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .onDelete { store.data.habits.remove(atOffsets: $0) }
+
+            HStack {
+                TextField("New habit", text: $newHabit)
+                    .onSubmit(addHabit)
+                Button("Add", action: addHabit)
+                    .disabled(newHabit.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+        }
+    }
+
+    // MARK: Actions
+
+    private func addTodo() {
+        store.addTodo(newTodo, on: selectedDay)
+        newTodo = ""
     }
 
     private func addHabit() {
