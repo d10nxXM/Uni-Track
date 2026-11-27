@@ -94,6 +94,11 @@ announces it); points are filled in later when results come back.
   to the app group folder (`widget.json`) after every change; the widget refreshes when classes start/end.
   (built 2026-11-27, testing on the phone)
 
+## Phase 7 — During the semester
+- [x] "What do I need?" on a subject: pick a grade 6–10, see the points needed on each open part
+  (same share of every open part, never below a part's minimum). (built 2026-11-27, testing on the phone)
+- [ ] Note per class session: one tap from a class in Today, titled with subject, type and date.
+
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes
   old `dionos.json` files fail to decode. Before adding fields, give the models a custom `init(from:)`

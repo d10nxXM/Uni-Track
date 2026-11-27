@@ -485,4 +485,52 @@ struct StudyNotesSections: View {
         newTopic = ""
     }
 }
+
+// MARK: What do I need?
+
+/// Pick a grade and see the points still needed on each open part.
+struct GradeTargetSection: View {
+    let subject: Subject
+    @State private var chosenGrade: Int?
+
+    private var grade: Int { chosenGrade ?? subject.suggestedTargetGrade }
+
+    var body: some View {
+        let plan = subject.plan(for: grade)
+        Section {
+            Picker("Grade", selection: Binding(get: { grade }, set: { chosenGrade = $0 })) {
+                ForEach(6...10, id: \.self) { Text("\($0)").tag($0) }
+            }
+            .pickerStyle(.segmented)
+
+            switch plan.outcome {
+            case .reached:
+                Label("You already have the points for a \(grade).", systemImage: "checkmark.seal.fill")
+                    .foregroundStyle(.green)
+            case .impossible:
+                Label(subject.partsMissingMinimum.isEmpty
+                      ? "Not reachable anymore: \(plan.pointsNeeded.points) needed, only \(plan.openPoints.points) open."
+                      : "Not reachable: a part's minimum can't be met anymore.",
+                      systemImage: "xmark.octagon.fill")
+                    .foregroundStyle(.red)
+            case .possible:
+                ForEach(plan.targets) { target in
+                    LabeledContent(target.name) {
+                        Text(target.isPartlyGraded
+                             ? "\(target.needed.points) more of \(target.open.points)"
+                             : "\(target.needed.points) / \(target.open.points)")
+                            .monospacedDigit()
+                            .foregroundStyle(target.needed >= target.open ? Color.orange : Color.primary)
+                    }
+                }
+            }
+        } header: {
+            Text("What do I need?")
+        } footer: {
+            if plan.outcome == .possible {
+                Text("\(plan.pointsNeeded.points) more points for a \(grade): about \(Int((plan.share * 100).rounded(.up)))% of what's still open, never below a part's minimum.")
+            }
+        }
+    }
+}
 #endif

@@ -97,6 +97,10 @@ struct SubjectDetailView: View {
             List {
                 SubjectSummarySection(subject: subject)
 
+                if !subject.parts.isEmpty && subject.totalOpen > 0 && !subject.isPassed {
+                    GradeTargetSection(subject: subject)
+                }
+
                 FinalGradeSection(subject: $store.data.subjects[i])
 
                 Section {
