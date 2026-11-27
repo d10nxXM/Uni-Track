@@ -32,7 +32,8 @@ Planned from an interview on 2026-11-27. Build phases in order; tick items off a
 - [x] Today tab: week strip, classes as a time list (tap a class → cancel / change just that one),
       deadlines and habits for the selected day.
 - [x] Test target `DionCoreTests` (`swift test`).
-- [ ] Later: a real hour-grid calendar view once own events exist (phase 2).
+- [x] Hour-grid view of the day: Schedule header switches List / Grid (remembered). Classes and plans as blocks
+  (side by side when they overlap), reminders as markers, red line for now; tap opens the same sheets (built 2026-11-27, testing on the phone).
 
 ## Phase 2 — Own items + notifications  ← built 2026-11-27, testing on the phone
 - [x] Models: `Event` (start–end), `Reminder` (date/time, done), `Todo` (day, done).

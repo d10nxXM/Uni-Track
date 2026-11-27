@@ -25,6 +25,7 @@ struct TodayView: View {
     @State private var newTodo = ""
     @State private var newHabit = ""
     @State private var showingWeek = false
+    @AppStorage("scheduleAsGrid") private var scheduleAsGrid = false
     @FocusState private var todoFieldFocused: Bool
 
     private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
@@ -99,11 +100,43 @@ struct TodayView: View {
     // MARK: Sections
 
     private var scheduleSection: some View {
-        Section("Schedule") {
+        Section {
             let agenda = store.data.agenda(on: selectedDay)
             if agenda.isEmpty {
                 Text(emptyScheduleText).foregroundStyle(.secondary)
+            } else if scheduleAsGrid {
+                DayGridView(timeline: TimelineLayout.make(agenda: agenda, on: selectedDay),
+                            isToday: isToday, onTap: open)
+                    .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
             }
+            if !scheduleAsGrid {
+                scheduleList(agenda)
+            }
+        } header: {
+            HStack {
+                Text("Schedule")
+                Spacer()
+                Picker("Style", selection: $scheduleAsGrid) {
+                    Image(systemName: "list.bullet").tag(false)
+                    Image(systemName: "calendar.day.timeline.left").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .frame(width: 96)
+            }
+        }
+    }
+
+    private func open(_ entry: AgendaEntry) {
+        switch entry {
+        case .classSession(let session): sheet = .classChange(session)
+        case .event(let event): sheet = .editEvent(event)
+        case .reminder(let reminder): sheet = .editReminder(reminder)
+        }
+    }
+
+    @ViewBuilder
+    private func scheduleList(_ agenda: [AgendaEntry]) -> some View {
+        Group {
             ForEach(agenda) { entry in
                 switch entry {
                 case .classSession(let session):
