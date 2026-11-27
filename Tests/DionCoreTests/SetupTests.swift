@@ -24,13 +24,16 @@ private func at(_ y: Int, _ m: Int, _ d: Int) -> Date {
 @Test func setupPromptFollowsProgress() {
     var data = AppData()
     #expect(data.setupPrompt(today: at(2026, 11, 27), calendar: cal) == .start)
-    data.subjects = [Subject(name: "Networks")]
+    data.startOrUpdateCurrentSemester(number: 5, dates: Semester(start: at(2026, 10, 1), end: at(2027, 1, 31)))
+    #expect(data.setupPrompt(today: at(2026, 11, 27), calendar: cal) == .start) // no subjects yet
+    data.subjects = [Subject(name: "Networks", semesterID: data.currentSemester?.id)]
     #expect(data.setupPrompt(today: at(2026, 11, 27), calendar: cal) == .resume)
     data.subjects[0].slots = [ClassSlot(kind: .lecture, weekday: 2, start: TimeOfDay(hour: 10), end: TimeOfDay(hour: 12))]
     #expect(data.setupPrompt(today: at(2026, 11, 27), calendar: cal) == nil)
-    data.semester = Semester(start: at(2026, 10, 1), end: at(2027, 1, 31))
     #expect(data.setupPrompt(today: at(2027, 1, 31), calendar: cal) == nil) // last day still counts
-    #expect(data.setupPrompt(today: at(2027, 2, 1), calendar: cal) == .newSemester)
+    #expect(data.setupPrompt(today: at(2027, 2, 1), calendar: cal) == .finish)
+    data.finishCurrentSemester()
+    #expect(data.setupPrompt(today: at(2027, 2, 1), calendar: cal) == .next)
 }
 
 @Test func weekTemplateSummary() {

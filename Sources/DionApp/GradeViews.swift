@@ -109,6 +109,7 @@ struct FinalGradeSection: View {
 /// Average, ECTS and passed subjects over the whole studies.
 struct GradeOverviewSection: View {
     let summary: GradeSummary
+    var title = "Overview"
 
     var body: some View {
         Section {
@@ -120,7 +121,7 @@ struct GradeOverviewSection: View {
             .listRowBackground(Color.clear)
             .listRowInsets(EdgeInsets())
         } header: {
-            SectionTitle("Overview", symbol: "chart.bar.fill", color: Theme.indigo)
+            SectionTitle(title, symbol: "chart.bar.fill", color: Theme.indigo)
         } footer: {
             if !summary.passedWithoutECTS.isEmpty {
                 Text("No ECTS set for \(summary.passedWithoutECTS.joined(separator: ", ")), so not counted in the average.")

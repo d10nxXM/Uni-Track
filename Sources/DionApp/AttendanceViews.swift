@@ -45,7 +45,7 @@ struct AttendanceSection: View {
         } header: {
             Text("Attendance")
         } footer: {
-            if subject.attendanceMinimum != nil && store.data.semester == nil {
+            if subject.attendanceMinimum != nil && store.data.semesterDates(of: subject) == nil {
                 Text("Set the semester dates in Uni to see how many classes you can still miss.")
             } else {
                 Text("Swipe right on a class in Today to mark it. Excused absences don't count either way.")
@@ -69,7 +69,7 @@ struct AttendanceHistoryView: View {
         let sessions = store.data.heldClasses(of: route.subjectID)
         List {
             if sessions.isEmpty {
-                Text(store.data.semester == nil
+                Text(store.data.subjects.first(where: { $0.id == route.subjectID }).flatMap(store.data.semesterDates(of:)) == nil
                      ? "Set the semester dates in Uni, or mark a class in Today, to see past classes here."
                      : "No classes yet.")
                     .foregroundStyle(.secondary)

@@ -168,18 +168,55 @@ final class AppStore {
         return data.subjects.first { $0.id == id }?.name
     }
 
+    /// Adds a subject to the given semester, or to the current one.
     @discardableResult
-    func addSubject(named name: String) -> UUID? {
+    func addSubject(named name: String, semesterID: UUID? = nil, ects: Double? = nil, finalGrade: Int? = nil) -> UUID? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !name.isEmpty else { return nil }
-        let subject = Subject(name: name)
+        let subject = Subject(name: name, ects: ects, finalGrade: finalGrade,
+                              semesterID: semesterID ?? data.currentSemester?.id)
         data.subjects.append(subject)
         return subject.id
     }
 
+    // MARK: Semesters
+
+    func startOrUpdateCurrentSemester(number: Int?, dates: Semester?) {
+        data.startOrUpdateCurrentSemester(number: number, dates: dates)
+    }
+
+    func finishCurrentSemester() {
+        data.finishCurrentSemester()
+    }
+
+    @discardableResult
+    func reopenSemester(_ id: UUID) -> Bool {
+        data.reopenSemester(id)
+    }
+
+    func addPastSemester(number: Int, dates: Semester?) -> UUID {
+        data.addPastSemester(number: number, dates: dates).id
+    }
+
+    func updateSemester(_ id: UUID, number: Int?, dates: Semester?) {
+        guard let i = data.semesters.firstIndex(where: { $0.id == id }) else { return }
+        data.semesters[i].number = number
+        data.semesters[i].dates = dates
+    }
+
+    /// Removes a semester and its subjects (their notes and study time are kept, unlinked).
+    func deleteSemester(_ id: UUID) {
+        deleteSubjects(ids: data.subjects(in: id).map(\.id))
+        data.semesters.removeAll { $0.id == id }
+    }
+
     func deleteSubjects(at offsets: IndexSet) {
-        let ids = Set(offsets.map { data.subjects[$0].id })
-        let slotIDs = Set(offsets.flatMap { data.subjects[$0].slots.map(\.id) })
+        deleteSubjects(ids: offsets.map { data.subjects[$0].id })
+    }
+
+    func deleteSubjects(ids: [UUID]) {
+        let ids = Set(ids)
+        let slotIDs = Set(data.subjects.filter { ids.contains($0.id) }.flatMap { $0.slots.map(\.id) })
         var new = data
         new.subjects.removeAll { ids.contains($0.id) }
         new.deadlines.removeAll { $0.subjectID.map(ids.contains) ?? false }

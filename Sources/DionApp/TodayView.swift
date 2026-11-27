@@ -29,6 +29,7 @@ struct TodayView: View {
     @State private var newHabit = ""
     @State private var showingWeek = false
     @State private var showingSetup = false
+    @State private var confirmingFinish = false
     @AppStorage("scheduleAsGrid") private var scheduleAsGrid = false
     @FocusState private var todoFieldFocused: Bool
 
@@ -48,7 +49,7 @@ struct TodayView: View {
     }
 
     private var emptyScheduleText: String {
-        if store.data.subjects.allSatisfy({ $0.slots.isEmpty }) {
+        if store.data.activeSubjects.allSatisfy({ $0.slots.isEmpty }) {
             return "Nothing planned. Tap + for a plan or reminder."
         }
         if let semester = store.data.semester, !semester.contains(selectedDay) {
@@ -102,6 +103,7 @@ struct TodayView: View {
             .fullScreenCover(isPresented: $showingSetup) {
                 SetupFlowView(mode: .semester)
             }
+            .finishSemesterDialog(isPresented: $confirmingFinish)
             .sheet(isPresented: $showingWeek) {
                 WeekView(selectedDay: $selectedDay)
             }
@@ -124,7 +126,9 @@ struct TodayView: View {
         Section {
             let agenda = store.data.agenda(on: selectedDay)
             if let prompt = store.data.setupPrompt() {
-                SetupPromptRow(prompt: prompt, semesterEnd: store.data.semester?.end) { showingSetup = true }
+                SetupPromptRow(prompt: prompt, data: store.data) {
+                    if prompt == .finish { confirmingFinish = true } else { showingSetup = true }
+                }
             }
             if agenda.isEmpty {
                 Text(emptyScheduleText).foregroundStyle(.secondary)

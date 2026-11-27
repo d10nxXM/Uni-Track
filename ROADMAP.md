@@ -146,6 +146,17 @@ announces it); points are filled in later when results come back.
 - Later: Live Activity for the running timer; widget showing the timer.
   (built 2026-11-27, not checked on a device yet)
 
+## Phase 12 — Semesters
+- [x] Uni top level: overall average (all semesters), current semester, past semesters, backup. Tapping a
+  semester opens its page: its average/ECTS, dates, subjects, Finish (current) or Reopen / Delete (finished).
+- [x] Named "5th semester · Winter 2026/27": number set by you, season from the dates (Aug–Jan winter).
+- [x] Finish semester (confirmation): its classes, deadlines and exams leave Today, Study and the widget;
+  subjects, grades, notes, attendance stay. Unpassed subjects stay in the finished semester (decided).
+- [x] Then "Start the 6th semester" runs the setup with the next number and dates counted on.
+- [x] Add past semesters (number, suggested dates) with subjects' ECTS and final grades for the overall average.
+- [x] Older data becomes one current semester without a number; Uni asks "Which semester is this?" once.
+  (built 2026-11-27, not checked on a device yet)
+
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes
   old `dionos.json` files fail to decode. Before adding fields, give the models a custom `init(from:)`

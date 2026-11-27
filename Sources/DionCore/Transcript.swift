@@ -27,7 +27,12 @@ public struct GradeSummary: Hashable, Sendable {
 }
 
 extension AppData {
-    public var gradeSummary: GradeSummary {
+    /// Over all semesters (the degree average).
+    public var gradeSummary: GradeSummary { gradeSummary(of: subjects) }
+
+    public func gradeSummary(semester id: UUID) -> GradeSummary { gradeSummary(of: subjects(in: id)) }
+
+    public func gradeSummary(of subjects: [Subject]) -> GradeSummary {
         let passed = subjects.filter(\.isPassed)
         let weighted = passed.compactMap { s -> (grade: Double, ects: Double)? in
             guard let g = s.finalGrade, let e = s.ects, e > 0 else { return nil }

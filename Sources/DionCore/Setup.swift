@@ -1,13 +1,15 @@
 import Foundation
 
-/// What the "set up semester" prompt on Today and Uni should say, if anything.
+/// What the semester prompt on Today and Uni should say, if anything.
 public enum SetupPrompt: Hashable, Sendable {
     /// Nothing set up yet.
     case start
-    /// Subjects exist but none has classes yet.
+    /// The current semester's subjects have no classes yet.
     case resume
-    /// The semester's end date has passed.
-    case newSemester
+    /// The current semester's end date has passed: finish it.
+    case finish
+    /// Every semester is finished: start the next one.
+    case next
 }
 
 extension Semester {
@@ -38,17 +40,22 @@ public struct WeekTemplateSummary: Sendable {
 
 extension AppData {
     public func setupPrompt(today: Date = Date(), calendar: Calendar = .current) -> SetupPrompt? {
-        if let semester, calendar.startOfDay(for: semester.end) < calendar.startOfDay(for: today) {
-            return .newSemester
+        guard let current = currentSemester else {
+            return semesters.isEmpty && subjects.isEmpty ? .start : (semesters.isEmpty ? nil : .next)
         }
-        if subjects.isEmpty { return .start }
-        if subjects.allSatisfy({ $0.slots.isEmpty }) { return .resume }
+        if let dates = current.dates, calendar.startOfDay(for: dates.end) < calendar.startOfDay(for: today) {
+            return .finish
+        }
+        let active = activeSubjects
+        if active.isEmpty { return .start }
+        if active.allSatisfy({ $0.slots.isEmpty }) { return .resume }
         return nil
     }
 
     /// The regular weekly timetable (ignores one-off changes).
     public var weekTemplate: WeekTemplateSummary {
         var byWeekday: [Int: [(subjectID: UUID, slot: ClassSlot)]] = [:]
+        let subjects = activeSubjects
         for subject in subjects {
             for slot in subject.slots { byWeekday[slot.weekday, default: []].append((subject.id, slot)) }
         }

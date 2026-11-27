@@ -24,13 +24,17 @@ public struct Subject: Codable, Identifiable, Hashable, Sendable {
     public var finalGrade: Int?
     /// Required attendance in percent (e.g. 80). Nil if attendance isn't required.
     public var attendanceMinimum: Double?
+    /// The semester the subject belongs to. Nil only before any semester exists.
+    public var semesterID: UUID?
 
     public init(id: UUID = UUID(), name: String, passThreshold: Double = 50, slots: [ClassSlot] = [],
                 parts: [GradePart] = [], notes: StudyNotes = StudyNotes(),
-                ects: Double? = nil, finalGrade: Int? = nil, attendanceMinimum: Double? = nil) {
+                ects: Double? = nil, finalGrade: Int? = nil, attendanceMinimum: Double? = nil,
+                semesterID: UUID? = nil) {
         self.id = id; self.name = name; self.passThreshold = passThreshold
         self.slots = slots; self.parts = parts; self.notes = notes
         self.ects = ects; self.finalGrade = finalGrade; self.attendanceMinimum = attendanceMinimum
+        self.semesterID = semesterID
     }
 
     private enum LegacyKeys: String, CodingKey { case scores }
@@ -46,6 +50,7 @@ public struct Subject: Codable, Identifiable, Hashable, Sendable {
         ects = try c.decodeIfPresent(Double.self, forKey: .ects)
         finalGrade = try c.decodeIfPresent(Int.self, forKey: .finalGrade)
         attendanceMinimum = try c.decodeIfPresent(Double.self, forKey: .attendanceMinimum)
+        semesterID = try c.decodeIfPresent(UUID.self, forKey: .semesterID)
         if let parts = try c.decodeIfPresent([GradePart].self, forKey: .parts) {
             self.parts = parts
         } else {
@@ -141,7 +146,8 @@ public struct AppData: Codable, Sendable {
     public var deadlines: [Deadline] = []
     public var notes: [Note] = []
     public var habits: [Habit] = []
-    public var semester: Semester?
+    /// All semesters, current and finished (see Semesters.swift).
+    public var semesters: [SemesterInfo] = []
     public var classChanges: [ClassChange] = []
     public var events: [Event] = []
     public var reminders: [Reminder] = []
@@ -152,6 +158,9 @@ public struct AppData: Codable, Sendable {
 
     public init() {}
 
+    /// Before semesters existed there was a single `semester` (dates only).
+    private enum LegacyKeys: String, CodingKey { case semester }
+
     // Every field is optional when decoding, so files saved by older versions keep loading.
     // When adding a field, add it here too.
     public init(from decoder: Decoder) throws {
@@ -160,7 +169,7 @@ public struct AppData: Codable, Sendable {
         deadlines = try c.decodeIfPresent([Deadline].self, forKey: .deadlines) ?? []
         notes = try c.decodeIfPresent([Note].self, forKey: .notes) ?? []
         habits = try c.decodeIfPresent([Habit].self, forKey: .habits) ?? []
-        semester = try c.decodeIfPresent(Semester.self, forKey: .semester)
+        semesters = try c.decodeIfPresent([SemesterInfo].self, forKey: .semesters) ?? []
         classChanges = try c.decodeIfPresent([ClassChange].self, forKey: .classChanges) ?? []
         events = try c.decodeIfPresent([Event].self, forKey: .events) ?? []
         reminders = try c.decodeIfPresent([Reminder].self, forKey: .reminders) ?? []
@@ -168,5 +177,17 @@ public struct AppData: Codable, Sendable {
         attendance = try c.decodeIfPresent([Attendance].self, forKey: .attendance) ?? []
         studySessions = try c.decodeIfPresent([StudySession].self, forKey: .studySessions) ?? []
         activeFocus = try c.decodeIfPresent(FocusTimer.self, forKey: .activeFocus)
+
+        // Older files: the single semester and all subjects become one current semester.
+        // Its number isn't known, so the app asks for it.
+        if !c.contains(.semesters) {
+            let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+            let dates = try legacy.decodeIfPresent(Semester.self, forKey: .semester)
+            if dates != nil || !subjects.isEmpty {
+                let migrated = SemesterInfo(number: nil, dates: dates)
+                semesters = [migrated]
+                for i in subjects.indices where subjects[i].semesterID == nil { subjects[i].semesterID = migrated.id }
+            }
+        }
     }
 }

@@ -12,7 +12,7 @@ struct StudyView: View {
     @State private var confirmingCancel = false
 
     private var focusSubjectID: UUID? {
-        UUID(uuidString: focusSubjectRaw).flatMap { id in store.data.subjects.contains { $0.id == id } ? id : nil }
+        UUID(uuidString: focusSubjectRaw).flatMap { id in store.data.activeSubjects.contains { $0.id == id } ? id : nil }
     }
 
     var body: some View {
@@ -74,7 +74,7 @@ struct StudyView: View {
             } else {
                 Picker("Subject", selection: $focusSubjectRaw) {
                     Text("General").tag("")
-                    ForEach(store.data.subjects) { subject in
+                    ForEach(store.data.activeSubjects) { subject in
                         Text(subject.name).tag(subject.id.uuidString)
                     }
                 }
@@ -338,7 +338,7 @@ private struct AddSessionSheet: View {
             Form {
                 Picker("Subject", selection: $subjectRaw) {
                     Text("General").tag("")
-                    ForEach(store.data.subjects) { Text($0.name).tag($0.id.uuidString) }
+                    ForEach(store.data.activeSubjects) { Text($0.name).tag($0.id.uuidString) }
                 }
                 DatePicker("Started", selection: $start)
                 LabeledContent("Minutes") {

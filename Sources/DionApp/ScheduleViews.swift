@@ -382,57 +382,6 @@ struct SlotSheet: View {
     }
 }
 
-// MARK: Semester dates
-
-struct SemesterSheet: View {
-    @Environment(AppStore.self) private var store
-    @Environment(\.dismiss) private var dismiss
-    private let hasSemester: Bool
-    @State private var start: Date
-    @State private var end: Date
-
-    init(semester: Semester?) {
-        hasSemester = semester != nil
-        let now = Date()
-        _start = State(initialValue: semester?.start ?? now)
-        _end = State(initialValue: semester?.end ?? Calendar.current.date(byAdding: .month, value: 4, to: now) ?? now)
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    DatePicker("Start", selection: $start, displayedComponents: .date)
-                    DatePicker("End", selection: $end, in: start..., displayedComponents: .date)
-                } footer: {
-                    Text("Classes are only shown between these dates, so they don't appear during exam periods or holidays.")
-                }
-                if hasSemester {
-                    Section {
-                        Button("Remove dates", role: .destructive) {
-                            store.data.semester = nil
-                            dismiss()
-                        }
-                    }
-                }
-            }
-            .navigationTitle("Semester")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        store.data.semester = Semester(start: start, end: max(start, end))
-                        dismiss()
-                    }
-                }
-            }
-        }
-    }
-}
-
 // MARK: Attendance
 
 extension Attendance.Status {

@@ -140,27 +140,32 @@ public struct ClassSession: Identifiable, Hashable, Sendable {
 extension AppData {
     /// All classes on the given day, sorted by start time, with one-off changes applied.
     /// Cancelled classes are included (status `.cancelled`) so the UI can show them.
+    /// Only the current semester's subjects (finished semesters don't show on Today).
     public func classes(on date: Date, calendar: Calendar = .current) -> [ClassSession] {
+        classes(on: date, among: activeSubjects, calendar: calendar)
+    }
+
+    /// Classes of the given subjects; each subject only within its own semester's dates.
+    func classes(on date: Date, among subjects: [Subject], calendar: Calendar = .current) -> [ClassSession] {
         let dayKey = DayKey.make(date, calendar: calendar)
         let weekday = calendar.component(.weekday, from: date)
         var result: [ClassSession] = []
 
-        if semester?.contains(date, calendar: calendar) ?? true {
-            for subject in subjects {
-                for slot in subject.slots where slot.weekday == weekday {
-                    let change = classChange(slotID: slot.id, day: dayKey)
-                    if let change, !change.isCancelled, let newDay = change.newDay, newDay != dayKey {
-                        continue // moved to another day
-                    }
-                    result.append(session(subject: subject, slot: slot, originalDay: dayKey, change: change))
+        for subject in subjects where semesterDates(of: subject)?.contains(date, calendar: calendar) ?? true {
+            for slot in subject.slots where slot.weekday == weekday {
+                let change = classChange(slotID: slot.id, day: dayKey)
+                if let change, !change.isCancelled, let newDay = change.newDay, newDay != dayKey {
+                    continue // moved to another day
                 }
+                result.append(session(subject: subject, slot: slot, originalDay: dayKey, change: change))
             }
         }
 
         // Classes moved here from another day.
+        let ids = Set(subjects.map(\.id))
         for change in classChanges
         where change.newDay == dayKey && change.day != dayKey && !change.isCancelled {
-            guard let (subject, slot) = subjectAndSlot(slotID: change.slotID) else { continue }
+            guard let (subject, slot) = subjectAndSlot(slotID: change.slotID), ids.contains(subject.id) else { continue }
             result.append(session(subject: subject, slot: slot, originalDay: change.day, change: change))
         }
 

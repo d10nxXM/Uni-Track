@@ -73,8 +73,8 @@ extension AppData {
         let marked = counts.values.reduce(0, +)
 
         var total: Int?
-        if let semester {
-            total = sessions(of: subjectID, from: semester.start, through: semester.end, calendar: calendar).count
+        if let subject = subjects.first(where: { $0.id == subjectID }), let dates = semesterDates(of: subject) {
+            total = sessions(of: subjectID, from: dates.start, through: dates.end, calendar: calendar).count
         }
         var allowed: Int?
         if let total, let minimum = subjects.first(where: { $0.id == subjectID })?.attendanceMinimum {
@@ -89,8 +89,9 @@ extension AppData {
     // MARK: Helpers
 
     private func attendanceStart(of subjectID: UUID, calendar: Calendar) -> Date? {
-        if let semester { return calendar.startOfDay(for: semester.start) }
-        let slotIDs = Set(subjects.first { $0.id == subjectID }?.slots.map(\.id) ?? [])
+        guard let subject = subjects.first(where: { $0.id == subjectID }) else { return nil }
+        if let dates = semesterDates(of: subject) { return calendar.startOfDay(for: dates.start) }
+        let slotIDs = Set(subject.slots.map(\.id))
         return attendance.filter { slotIDs.contains($0.slotID) }
             .compactMap { DayKey.date($0.day, calendar: calendar) }
             .min()
@@ -100,12 +101,14 @@ extension AppData {
     /// Non-cancelled classes of a subject on each day in the range, oldest first.
     private func sessions(of subjectID: UUID, from start: Date, through end: Date,
                           calendar: Calendar) -> [ClassSession] {
+        // Works for subjects of finished semesters too.
+        let subject = subjects.filter { $0.id == subjectID }
         var result: [ClassSession] = []
         var day = calendar.startOfDay(for: start)
         let last = calendar.startOfDay(for: end)
         while day <= last {
-            result += classes(on: day, calendar: calendar)
-                .filter { $0.subjectID == subjectID && $0.status != .cancelled }
+            result += classes(on: day, among: subject, calendar: calendar)
+                .filter { $0.status != .cancelled }
             guard let next = calendar.date(byAdding: .day, value: 1, to: day) else { break }
             day = next
         }

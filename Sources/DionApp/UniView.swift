@@ -3,78 +3,75 @@ import SwiftUI
 import DionCore
 import DionTheme
 
+/// Uni: overall grades, the current semester, past semesters and backup.
+/// Tapping a semester opens its subjects.
 struct UniView: View {
     @Environment(AppStore.self) private var store
+    @State private var path = NavigationPath()
     @State private var showingAddSubject = false
-    @State private var showingSemester = false
     @State private var showingSetup = false
-
-    private var semesterText: String {
-        guard let semester = store.data.semester else { return "Not set" }
-        return "\(semester.start.dateLabel) – \(semester.end.dateLabel)"
-    }
+    @State private var confirmingFinish = false
+    @State private var showingPastSemester = false
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if !store.data.subjects.isEmpty {
-                    GradeOverviewSection(summary: store.data.gradeSummary)
+                    GradeOverviewSection(summary: store.data.gradeSummary, title: "All semesters")
                 }
 
-                Section {
-                    Button {
-                        showingSemester = true
-                    } label: {
-                        LabeledContent("Dates", value: semesterText)
-                    }
-                    .tint(.primary)
-                } header: {
-                    SectionTitle("Semester", symbol: "calendar", color: Theme.teal)
-                }
-
-                Section {
-                    if let prompt = store.data.setupPrompt() {
-                        SetupPromptRow(prompt: prompt, semesterEnd: store.data.semester?.end) { showingSetup = true }
-                    }
-                    ForEach(store.data.subjects) { subject in
-                        NavigationLink(value: subject.id) {
-                            HStack(spacing: 12) {
-                                SubjectBadge(name: subject.name, color: subjectColor(store.colorIndex(for: subject.id)))
-                                VStack(alignment: .leading) {
-                                    Text(subject.name)
-                                    Text(subjectStatusText(subject))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
+                if let prompt = store.data.setupPrompt(), prompt != .resume {
+                    Section {
+                        SetupPromptRow(prompt: prompt, data: store.data) {
+                            if prompt == .finish { confirmingFinish = true } else { showingSetup = true }
                         }
-                        .tintedRow(subjectColor(store.colorIndex(for: subject.id)))
                     }
-                    .onDelete { store.deleteSubjects(at: $0) }
+                }
+
+                if let current = store.data.currentSemester {
+                    Section {
+                        if current.number == nil { SemesterNumberRow(semester: current) }
+                        NavigationLink(value: SemesterRoute(id: current.id)) { SemesterRow(semester: current) }
+                    } header: {
+                        SectionTitle("Current semester", symbol: "graduationcap.fill", color: Theme.indigo)
+                    }
+                }
+
+                Section {
+                    ForEach(store.data.semestersNewestFirst.filter(\.isFinished)) { semester in
+                        NavigationLink(value: SemesterRoute(id: semester.id)) { SemesterRow(semester: semester) }
+                    }
+                    Button("Add past semester", systemImage: "plus") { showingPastSemester = true }
                 } header: {
-                    SectionTitle("Subjects", symbol: "books.vertical.fill", color: .purple)
+                    SectionTitle("Past semesters", symbol: "clock.arrow.circlepath", color: .purple)
+                } footer: {
+                    Text("Finished semesters keep their subjects, grades, notes and attendance. Add earlier ones so the overall average includes them.")
                 }
 
                 BackupSection()
             }
-            .sheet(isPresented: $showingSemester) {
-                SemesterSheet(semester: store.data.semester)
-            }
             .washBackground(Theme.uniWash)
             .navigationTitle("Uni")
+            .navigationDestination(for: SemesterRoute.self) { SemesterDetailView(route: $0) }
             .navigationDestination(for: UUID.self) { SubjectDetailView(subjectID: $0) }
             .navigationDestination(for: PartRoute.self) { PartDetailView(route: $0) }
             .navigationDestination(for: NoteRoute.self) { NoteEditorView(noteID: $0.id) }
             .navigationDestination(for: AttendanceRoute.self) { AttendanceHistoryView(route: $0) }
             .toolbar {
-                Button {
-                    showingAddSubject = true
-                } label: {
-                    Label("New subject", systemImage: "plus")
+                if store.data.currentSemester != nil {
+                    Button {
+                        showingAddSubject = true
+                    } label: {
+                        Label("New subject", systemImage: "plus")
+                    }
                 }
             }
+            .finishSemesterDialog(isPresented: $confirmingFinish)
             .sheet(isPresented: $showingAddSubject) {
                 SetupFlowView(mode: .newSubject)
+            }
+            .sheet(isPresented: $showingPastSemester) {
+                PastSemesterSheet { id in path.append(SemesterRoute(id: id)) }
             }
             .fullScreenCover(isPresented: $showingSetup) {
                 SetupFlowView(mode: .semester)

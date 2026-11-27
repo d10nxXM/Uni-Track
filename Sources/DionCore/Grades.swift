@@ -178,11 +178,14 @@ public struct DueItem: Identifiable, Hashable, Sendable {
 
 extension AppData {
     /// Deadlines plus dated grade parts and sub-items that still have open points, sorted by date.
+    /// Due items of the current semester (deadlines without a subject always count).
     public var dueItems: [DueItem] {
-        var items = deadlines.map {
+        let active = activeSubjects
+        let activeIDs = Set(active.map(\.id))
+        var items = deadlines.filter { $0.subjectID.map(activeIDs.contains) ?? true }.map {
             DueItem(id: $0.id, subjectID: $0.subjectID, title: $0.title, label: $0.kind.label, date: $0.date)
         }
-        for subject in subjects {
+        for subject in active {
             for part in subject.parts {
                 if let date = part.date, !part.hasPoints {
                     items.append(DueItem(id: part.id, subjectID: subject.id, title: part.name, label: nil, date: date))

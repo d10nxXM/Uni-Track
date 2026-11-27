@@ -83,7 +83,7 @@ struct SetupFlowView: View {
 
     /// Subjects added now, plus older ones that still have no classes.
     private func startSubjects() {
-        let queue = store.data.subjects
+        let queue = store.data.activeSubjects
             .filter { added.contains($0.id) || $0.slots.isEmpty }
             .map(\.id)
         path.append(queue.isEmpty ? .reminders : .timetable(queue: queue, index: 0))
@@ -133,8 +133,10 @@ private extension View {
 private struct SemesterStep: View {
     @Environment(AppStore.self) private var store
     let onNext: () -> Void
+    @State private var number = 1
     @State private var start: Date
     @State private var end: Date
+    @State private var prefilled = false
 
     init(onNext: @escaping () -> Void) {
         self.onNext = onNext
@@ -149,6 +151,7 @@ private struct SemesterStep: View {
     var body: some View {
         Form {
             Section {
+                Stepper("\(ordinal(number)) semester", value: $number, in: 1...20)
                 DatePicker("First day", selection: $start, displayedComponents: .date)
                 DatePicker("Last day", selection: $end, displayedComponents: .date)
                 if !isValid {
@@ -156,27 +159,38 @@ private struct SemesterStep: View {
                         .foregroundStyle(.red)
                 }
             } header: {
-                StepHeader(title: "When is the semester?",
+                StepHeader(title: "Which semester is it?",
                            text: "Classes only show between these dates, and attendance counts from the first day.")
             } footer: {
-                Text("You can change them later in Uni → Semester.")
+                Text("You can change this later on the semester's page in Uni.")
             }
         }
         .navigationTitle("Semester")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
-                Button("Skip", action: onNext)
+                Button("Skip") {
+                    // Still starts the semester, just without dates (or keeps the current one's).
+                    store.startOrUpdateCurrentSemester(number: number, dates: store.data.semester)
+                    onNext()
+                }
             }
         }
         .primaryAction("Next", disabled: !isValid) {
-            store.data.semester = Semester(start: start, end: end)
+            store.startOrUpdateCurrentSemester(number: number, dates: Semester(start: start, end: end))
             onNext()
         }
         .onAppear {
-            if let semester = store.data.semester, store.data.setupPrompt() != .newSemester {
-                start = semester.start
-                end = semester.end
+            guard !prefilled else { return }
+            prefilled = true
+            if let current = store.data.currentSemester {
+                // Continuing setup of the current semester.
+                number = current.number ?? store.data.nextSemesterNumber
+                if let dates = current.dates { start = dates.start; end = dates.end }
+            } else {
+                // A new semester: the next number, dates counted on from the previous one.
+                number = store.data.nextSemesterNumber
+                if let dates = store.data.suggestedDates(forNumber: number) { start = dates.start; end = dates.end }
             }
         }
     }
@@ -192,7 +206,7 @@ private struct SubjectsStep: View {
     @FocusState private var focused: Bool
 
     var body: some View {
-        let subjects = store.data.subjects
+        let subjects = store.data.activeSubjects
         Form {
             Section {
                 TextField("Subject name, e.g. Computer Networks", text: $name)
@@ -238,9 +252,10 @@ private struct SubjectsStep: View {
 
     private func delete(_ offsets: IndexSet) {
         // Only subjects added in this run can be removed here (older ones are protected by deleteDisabled).
-        let ids = offsets.map { store.data.subjects[$0].id }.filter(added.contains)
+        let subjects = store.data.activeSubjects
+        let ids = offsets.map { subjects[$0].id }.filter(added.contains)
         guard !ids.isEmpty else { return }
-        store.deleteSubjects(at: IndexSet(offsets.filter { ids.contains(store.data.subjects[$0].id) }))
+        store.deleteSubjects(ids: ids)
         added.removeAll(where: ids.contains)
     }
 }
@@ -616,32 +631,41 @@ private struct StepHeader: View {
     }
 }
 
-/// The "set up semester" row on Today and Uni.
+/// The semester prompt on Today and Uni: set up, continue, finish or start the next semester.
 struct SetupPromptRow: View {
     let prompt: SetupPrompt
-    let semesterEnd: Date?
+    let data: AppData
     let action: () -> Void
 
     private var title: String {
         switch prompt {
         case .start: "Set up your semester"
         case .resume: "Continue setup"
-        case .newSemester: "Start a new semester"
+        case .finish: "Finish the \(data.currentSemester?.title.lowercased() ?? "semester")"
+        case .next: "Start the \(ordinal(data.nextSemesterNumber)) semester"
         }
     }
 
     private var subtitle: String {
         switch prompt {
-        case .start: "Dates, subjects and timetable in a few steps"
+        case .start, .next: "Dates, subjects and timetable in a few steps"
         case .resume: "Add your classes so Today fills in"
-        case .newSemester: "The last one ended on \(semesterEnd?.dateLabel ?? "an earlier date")"
+        case .finish: "It ended on \(data.semester?.end.dateLabel ?? "an earlier date")"
+        }
+    }
+
+    private var symbol: String {
+        switch prompt {
+        case .finish: "flag.checkered"
+        case .next: "calendar.badge.plus"
+        default: "sparkles"
         }
     }
 
     var body: some View {
         Button(action: action) {
             HStack(spacing: 12) {
-                Image(systemName: prompt == .newSemester ? "calendar.badge.plus" : "sparkles")
+                Image(systemName: symbol)
                     .font(.title2)
                     .foregroundStyle(.tint)
                     .frame(width: 32)
