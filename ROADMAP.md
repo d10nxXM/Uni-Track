@@ -73,10 +73,11 @@ announces it); points are filled in later when results come back.
   Notes open in Preview if they have text; checklist items can be ticked there. Edit/Preview button in the toolbar.
 - Deleting a subject keeps its notes, they just lose the link.
 
-## Phase 5 — Polish
-- [ ] Home-screen name "DionOS" instead of "DionApp".
-- [ ] App icon.
-- [ ] Week overview screen.
+## Phase 5 — Polish (built 2026-11-27, testing on the phone)
+- [x] Home-screen name "DionOS" instead of "DionApp" (`Info.plist` → `CFBundleDisplayName`, set in xtool.yml).
+- [x] App icon: `Resources/AppIcon.png`, drawn by `python3 Tools/make-icon.py` (edit colors there and rerun).
+- [x] Week overview screen: Today → calendar button. Classes, plans, reminders, deadlines and open to-dos
+  per day, plus classes / hours in class / deadlines for the week. Tapping a day opens it on Today.
 
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes

@@ -24,6 +24,7 @@ struct TodayView: View {
     @State private var sheet: SheetKind?
     @State private var newTodo = ""
     @State private var newHabit = ""
+    @State private var showingWeek = false
     @FocusState private var todoFieldFocused: Bool
 
     private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
@@ -64,7 +65,8 @@ struct TodayView: View {
             .navigationTitle(isToday ? "Today" : selectedDay.dayLabel)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .topBarLeading) {
+                ToolbarItemGroup(placement: .topBarLeading) {
+                    Button("Week", systemImage: "calendar") { showingWeek = true }
                     if !isToday {
                         Button("Today") { selectedDay = Calendar.current.startOfDay(for: Date()) }
                     }
@@ -78,6 +80,9 @@ struct TodayView: View {
                         Image(systemName: "plus")
                     }
                 }
+            }
+            .sheet(isPresented: $showingWeek) {
+                WeekView(selectedDay: $selectedDay)
             }
             .sheet(item: $sheet) { sheet in
                 switch sheet {

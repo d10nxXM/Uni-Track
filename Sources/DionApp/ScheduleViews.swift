@@ -9,12 +9,7 @@ struct WeekStrip: View {
     @Binding var selection: Date
     private let calendar = Calendar.current
 
-    private var days: [Date] {
-        let day = calendar.startOfDay(for: selection)
-        let daysSinceMonday = (calendar.component(.weekday, from: day) + 5) % 7
-        guard let monday = calendar.date(byAdding: .day, value: -daysSinceMonday, to: day) else { return [day] }
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: monday) }
-    }
+    private var days: [Date] { Week.days(containing: selection, calendar: calendar) }
 
     var body: some View {
         HStack(spacing: 2) {
