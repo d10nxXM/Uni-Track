@@ -101,6 +101,17 @@ announces it); points are filled in later when results come back.
   class sheet. Titled e.g. "Networks – Lecture, 30 Nov", linked to the subject; class rows show a note icon.
   Untouched class notes are thrown away. (built 2026-11-27, testing on the phone)
 
+## Phase 8 — Semester setup flow
+- [x] Guided setup (full screen) from "Set up your semester" on Today / Uni: semester dates (prefilled
+  Oct–Jan or Feb–Jun) → subjects → timetable per subject (new class copies the last one) → ECTS, attendance %
+  and grade parts per subject ("Fill in later") → reminders permission screen → summary with a week preview.
+  Saved as you go; the prompt says "Continue setup" or "Start a new semester" when that fits.
+- [x] Uni → + uses the same steps for one subject (name → classes → details) instead of a name-only alert.
+- [x] No notification prompt on launch anymore: asked in setup, or the first time a reminder, deadline or
+  dated grade part is saved. If denied, the setup step links to Settings.
+- Decided: starting a new semester keeps old subjects (no archive yet; semester history is a later idea).
+  (built 2026-11-27, not checked on a device or simulator yet)
+
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes
   old `dionos.json` files fail to decode. Before adding fields, give the models a custom `init(from:)`

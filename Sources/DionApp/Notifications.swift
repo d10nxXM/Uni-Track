@@ -12,6 +12,10 @@ final class NotificationScheduler {
         _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
     }
 
+    func status() async -> UNAuthorizationStatus {
+        await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+    }
+
     /// Debounced, so typing in a sheet doesn't reschedule on every keystroke.
     func reschedule(_ data: AppData) {
         pending?.cancel()

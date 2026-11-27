@@ -1,6 +1,7 @@
 #if canImport(SwiftUI)
 import Foundation
 import Observation
+import UserNotifications
 import DionCore
 
 /// Holds all app data and writes it to disk after every change.
@@ -66,6 +67,20 @@ final class AppStore {
         notifications.reschedule(data)
     }
 
+    func notificationStatus() async -> UNAuthorizationStatus {
+        await notifications.status()
+    }
+
+    /// The app never asks on launch. If setup's reminder step was skipped, it asks the first time
+    /// something that sends reminders is saved (a reminder, deadline or dated grade part).
+    private func askForNotificationsIfUndecided() {
+        Task {
+            if await notifications.status() == .notDetermined {
+                await requestNotificationPermission()
+            }
+        }
+    }
+
     /// Called when the app comes to the foreground.
     func refreshSystemState() {
         notifications.reschedule(data)
@@ -87,6 +102,7 @@ final class AppStore {
     }
 
     func saveReminder(_ reminder: Reminder) {
+        askForNotificationsIfUndecided()
         if let i = data.reminders.firstIndex(where: { $0.id == reminder.id }) {
             data.reminders[i] = reminder
         } else {
@@ -126,10 +142,13 @@ final class AppStore {
         return data.subjects.first { $0.id == id }?.name
     }
 
-    func addSubject(named name: String) {
+    @discardableResult
+    func addSubject(named name: String) -> UUID? {
         let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        data.subjects.append(Subject(name: name))
+        guard !name.isEmpty else { return nil }
+        let subject = Subject(name: name)
+        data.subjects.append(subject)
+        return subject.id
     }
 
     func deleteSubjects(at offsets: IndexSet) {
@@ -188,6 +207,7 @@ final class AppStore {
     // MARK: Grade parts
 
     func savePart(_ part: GradePart, in subjectID: UUID) {
+        if part.date != nil { askForNotificationsIfUndecided() }
         guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }) else { return }
         if let j = data.subjects[i].parts.firstIndex(where: { $0.id == part.id }) {
             data.subjects[i].parts[j] = part
@@ -203,6 +223,7 @@ final class AppStore {
     }
 
     func saveItem(_ item: GradeItem, inPart partID: UUID, subjectID: UUID) {
+        if item.date != nil { askForNotificationsIfUndecided() }
         guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }),
               let j = data.subjects[i].parts.firstIndex(where: { $0.id == partID }) else { return }
         var part = data.subjects[i].parts[j]
@@ -230,6 +251,7 @@ final class AppStore {
     }
 
     func addDeadline(_ deadline: Deadline) {
+        askForNotificationsIfUndecided()
         data.deadlines.append(deadline)
     }
 

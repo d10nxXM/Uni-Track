@@ -6,7 +6,7 @@ struct UniView: View {
     @Environment(AppStore.self) private var store
     @State private var showingAddSubject = false
     @State private var showingSemester = false
-    @State private var newSubjectName = ""
+    @State private var showingSetup = false
 
     private var semesterText: String {
         guard let semester = store.data.semester else { return "Not set" }
@@ -30,9 +30,8 @@ struct UniView: View {
                 }
 
                 Section("Subjects") {
-                    if store.data.subjects.isEmpty {
-                        Text("No subjects yet. Tap + to add one.")
-                            .foregroundStyle(.secondary)
+                    if let prompt = store.data.setupPrompt() {
+                        SetupPromptRow(prompt: prompt, semesterEnd: store.data.semester?.end) { showingSetup = true }
                     }
                     ForEach(store.data.subjects) { subject in
                         NavigationLink(value: subject.id) {
@@ -66,16 +65,14 @@ struct UniView: View {
                 Button {
                     showingAddSubject = true
                 } label: {
-                    Image(systemName: "plus")
+                    Label("New subject", systemImage: "plus")
                 }
             }
-            .alert("New subject", isPresented: $showingAddSubject) {
-                TextField("Name", text: $newSubjectName)
-                Button("Cancel", role: .cancel) { newSubjectName = "" }
-                Button("Add") {
-                    store.addSubject(named: newSubjectName)
-                    newSubjectName = ""
-                }
+            .sheet(isPresented: $showingAddSubject) {
+                SetupFlowView(mode: .newSubject)
+            }
+            .fullScreenCover(isPresented: $showingSetup) {
+                SetupFlowView(mode: .semester)
             }
         }
     }

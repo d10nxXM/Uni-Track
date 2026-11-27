@@ -44,9 +44,6 @@ struct RootView: View {
         } message: {
             Text(store.lastError ?? "")
         }
-        .task {
-            await store.requestNotificationPermission()
-        }
         .onChange(of: scenePhase) {
             // Only the nearest notifications are scheduled, so top them up whenever the app is opened.
             // Also refreshes the widget's copy of the data.

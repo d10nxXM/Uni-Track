@@ -291,14 +291,16 @@ struct SlotSheet: View {
     @State private var end: Date
     @State private var room: String
 
-    init(existing: ClassSlot? = nil, onSave: @escaping @MainActor (ClassSlot) -> Void) {
+    /// `template` fills in a new class from an earlier one (e.g. the last class entered during setup).
+    init(existing: ClassSlot? = nil, template: ClassSlot? = nil, onSave: @escaping @MainActor (ClassSlot) -> Void) {
         self.existing = existing
         self.onSave = onSave
-        _kind = State(initialValue: existing?.kind ?? .lecture)
-        _weekday = State(initialValue: existing?.weekday ?? 2)
-        _start = State(initialValue: (existing?.start ?? TimeOfDay(hour: 8)).asDate)
-        _end = State(initialValue: (existing?.end ?? TimeOfDay(hour: 9, minute: 30)).asDate)
-        _room = State(initialValue: existing?.room ?? "")
+        let base = existing ?? template
+        _kind = State(initialValue: base?.kind ?? .lecture)
+        _weekday = State(initialValue: base?.weekday ?? 2)
+        _start = State(initialValue: (base?.start ?? TimeOfDay(hour: 8)).asDate)
+        _end = State(initialValue: (base?.end ?? TimeOfDay(hour: 9, minute: 30)).asDate)
+        _room = State(initialValue: base?.room ?? "")
     }
 
     private var isValid: Bool { TimeOfDay(end) > TimeOfDay(start) }
