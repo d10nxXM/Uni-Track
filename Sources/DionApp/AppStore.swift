@@ -152,15 +152,42 @@ final class AppStore {
         data.removeClassChange(slotID: slotID, day: day)
     }
 
-    func addScore(_ score: ScoreItem, to subjectID: UUID) {
+    // MARK: Grade parts
+
+    func savePart(_ part: GradePart, in subjectID: UUID) {
         guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }) else { return }
-        data.subjects[i].scores.append(score)
+        if let j = data.subjects[i].parts.firstIndex(where: { $0.id == part.id }) {
+            data.subjects[i].parts[j] = part
+        } else {
+            data.subjects[i].parts.append(part)
+        }
     }
 
-    func deleteScores(at offsets: IndexSet, from subjectID: UUID) {
+    func deleteParts(_ ids: [UUID], from subjectID: UUID) {
         guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }) else { return }
-        let ids = Set(offsets.map { data.subjects[i].scores[$0].id })
-        data.subjects[i].scores.removeAll { ids.contains($0.id) }
+        let ids = Set(ids)
+        data.subjects[i].parts.removeAll { ids.contains($0.id) }
+    }
+
+    func saveItem(_ item: GradeItem, inPart partID: UUID, subjectID: UUID) {
+        guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }),
+              let j = data.subjects[i].parts.firstIndex(where: { $0.id == partID }) else { return }
+        var part = data.subjects[i].parts[j]
+        if let k = part.items.firstIndex(where: { $0.id == item.id }) {
+            part.items[k] = item
+        } else {
+            // Once a part has sub-items, its points come from them.
+            if part.items.isEmpty { part.earned = nil }
+            part.items.append(item)
+        }
+        data.subjects[i].parts[j] = part
+    }
+
+    func deleteItems(_ ids: [UUID], fromPart partID: UUID, subjectID: UUID) {
+        guard let i = data.subjects.firstIndex(where: { $0.id == subjectID }),
+              let j = data.subjects[i].parts.firstIndex(where: { $0.id == partID }) else { return }
+        let ids = Set(ids)
+        data.subjects[i].parts[j].items.removeAll { ids.contains($0.id) }
     }
 
     // MARK: Deadlines

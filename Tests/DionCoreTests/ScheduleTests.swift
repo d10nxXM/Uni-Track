@@ -132,7 +132,12 @@ private func sampleData() -> (AppData, lecture: ClassSlot, practical: ClassSlot)
 
     let data = try Storage(fileURL: url).load()
     #expect(data.subjects.first?.name == "Računarske mreže")
-    #expect(data.subjects.first?.scores.first?.earned == 18)
+    // Old scores become graded parts with the same id.
+    let part = try #require(data.subjects.first?.parts.first)
+    #expect(part.name == "Kolokvijum 1")
+    #expect(part.earned == 18 && part.maxPoints == 25)
+    #expect(part.id == UUID(uuidString: "4A2B3C4D-1111-2222-3333-444455556666"))
+    #expect(data.subjects.first?.notes == StudyNotes())
     #expect(data.subjects.first?.slots == [])
     #expect(data.semester == nil)
     #expect(data.classChanges == [])

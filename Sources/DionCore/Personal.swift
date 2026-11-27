@@ -104,7 +104,8 @@ extension AppData {
             .map(\.element)
     }
 
-    /// Notifications for open reminders (at their time) and deadlines (1 week, 3 days and 1 day before
+    /// Notifications for open reminders (at their time) and due items — deadlines and dated,
+    /// ungraded grade parts (1 week, 3 days and 1 day before
     /// at 18:00, and 08:00 on the day). Only future ones, soonest first, at most `limit`
     /// (iOS keeps at most 64 pending notifications per app).
     public func notificationPlan(now: Date = Date(), calendar: Calendar = .current, limit: Int = 60) -> [PlannedNotification] {
@@ -120,18 +121,17 @@ extension AppData {
         let deadlineAlerts: [(daysBefore: Int, hour: Int, when: String)] = [
             (7, 18, "in 1 week"), (3, 18, "in 3 days"), (1, 18, "tomorrow"), (0, 8, "today"),
         ]
-        for deadline in deadlines {
-            let dueDay = calendar.startOfDay(for: deadline.date)
-            let subject = deadline.subjectID.flatMap { id in subjects.first { $0.id == id }?.name }
-            let what = [subject, deadline.kind.label].compactMap { $0 }.joined(separator: " · ")
+        for due in dueItems {
+            let dueDay = calendar.startOfDay(for: due.date)
+            let subject = due.subjectID.flatMap { id in subjects.first { $0.id == id }?.name }
+            let what = [subject, due.label].compactMap { $0 }.joined(separator: " · ")
             for alert in deadlineAlerts {
                 guard let day = calendar.date(byAdding: .day, value: -alert.daysBefore, to: dueDay),
                       let fire = calendar.date(bySettingHour: alert.hour, minute: 0, second: 0, of: day),
                       fire > now else { continue }
-                plan.append(PlannedNotification(id: "deadline-\(deadline.id.uuidString)-\(alert.daysBefore)",
-                                                title: deadline.title,
-                                                body: "\(what) — \(alert.when)",
-                                                date: fire))
+                let body = what.isEmpty ? "Due \(alert.when)" : "\(what) — \(alert.when)"
+                plan.append(PlannedNotification(id: "deadline-\(due.id.uuidString)-\(alert.daysBefore)",
+                                                title: due.title, body: body, date: fire))
             }
         }
 

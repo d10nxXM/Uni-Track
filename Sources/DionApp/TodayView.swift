@@ -28,12 +28,12 @@ struct TodayView: View {
 
     private var isToday: Bool { Calendar.current.isDateInToday(selectedDay) }
 
-    /// On today: everything still ahead. On another day: what's due that day.
-    private var deadlines: [Deadline] {
+    /// Deadlines and dated grade parts. On today: everything still ahead. On another day: what's due that day.
+    private var dueItems: [DueItem] {
         if isToday {
-            store.data.deadlines.filter { $0.daysLeft() >= 0 }.sorted { $0.date < $1.date }
+            store.data.dueItems.filter { $0.daysLeft() >= 0 }
         } else {
-            store.data.deadlines(on: selectedDay)
+            store.data.dueItems(on: selectedDay)
         }
     }
 
@@ -151,12 +151,12 @@ struct TodayView: View {
 
     private var deadlineSection: some View {
         Section(isToday ? "Upcoming deadlines" : "Deadlines") {
-            if deadlines.isEmpty {
+            if dueItems.isEmpty {
                 Text(isToday ? "No upcoming deadlines" : "Nothing due")
                     .foregroundStyle(.secondary)
             }
-            ForEach(deadlines) { deadline in
-                DeadlineRow(deadline: deadline, subjectName: store.subjectName(for: deadline.subjectID))
+            ForEach(dueItems) { item in
+                DueItemRow(item: item, subjectName: store.subjectName(for: item.subjectID))
             }
         }
     }
@@ -204,16 +204,16 @@ struct TodayView: View {
     }
 }
 
-private struct DeadlineRow: View {
-    let deadline: Deadline
+private struct DueItemRow: View {
+    let item: DueItem
     let subjectName: String?
 
     var body: some View {
-        let days = deadline.daysLeft()
+        let days = item.daysLeft()
         HStack {
             VStack(alignment: .leading) {
-                Text(deadline.title)
-                Text([subjectName, deadline.kind.label].compactMap { $0 }.joined(separator: " · "))
+                Text(item.title)
+                Text([subjectName, item.label].compactMap { $0 }.joined(separator: " · "))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

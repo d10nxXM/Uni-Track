@@ -43,7 +43,7 @@ Planned from an interview on 2026-11-27. Build phases in order; tick items off a
       −7d, −3d, −1d (18:00) and 08:00 on the day. All rescheduled after every change and when
       the app opens; the nearest 60 are kept (iOS max is 64).
 
-## Phase 3 — Subjects: grade parts, notes, grades
+## Phase 3 — Subjects: grade parts, notes, grades  ← built 2026-11-27, testing on the phone
 Designed 2026-11-27. The grade breakdown is entered at the start of the semester (the professor
 announces it); points are filled in later when results come back.
 
@@ -56,14 +56,15 @@ announces it); points are filled in later when results come back.
 - `Subject` gets `notes: StudyNotes` and `parts: [GradePart]` (replaces `scores`).
 
 **Tasks**
-- [ ] Models + logic in DionCore, with tests.
-- [ ] Migration: existing `ScoreItem`s become graded `GradePart`s; separate `Deadline`s stay as they are.
-- [ ] Subject page: parts list (earned / max, or "not graded"), edit breakdown, enter points later,
+- [x] Models + logic in DionCore (`Grades.swift`), with tests.
+- [x] Migration: existing `ScoreItem`s become graded `GradePart`s; separate `Deadline`s stay as they are.
+- [x] Subject page: parts list (earned / max, or "not graded"), edit breakdown, enter points later,
       sub-items, subject notes + topic checklist; part page with its own notes + checklist.
-- [ ] Summary per subject: earned, lost (graded parts), still open, needed to pass (50),
+- [x] Summary per subject: earned, lost (graded parts), still open, needed to pass (50),
       best/worst reachable grade on the 50/60/70/80/90 scale, status (passed / still possible / can't pass).
-- [ ] Warnings: part below its minimum; parts don't add up to 100.
-- [ ] Dated parts and sub-items appear on Today as deadlines and get deadline notifications (phase 2).
+- [x] Warnings: part's minimum can't be reached anymore; parts don't add up to 100.
+- [x] Dated parts and sub-items appear on Today as deadlines and get deadline notifications
+      (`AppData.dueItems`), until they have points.
 - [ ] Later: ECTS, final grade (6–10), ECTS-weighted average and total ECTS on the Uni tab.
 
 ## Phase 4 — Notes

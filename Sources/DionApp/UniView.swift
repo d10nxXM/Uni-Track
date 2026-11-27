@@ -38,7 +38,7 @@ struct UniView: View {
                                     .frame(width: 10, height: 10)
                                 VStack(alignment: .leading) {
                                     Text(subject.name)
-                                    Text("\(subject.totalEarned.points) / \(subject.totalMax.points) pts · \(subject.pointsNeededToPass.points) to pass")
+                                    Text(subjectStatusText(subject))
                                         .font(.caption)
                                         .foregroundStyle(.secondary)
                                 }
@@ -53,6 +53,7 @@ struct UniView: View {
             }
             .navigationTitle("Uni")
             .navigationDestination(for: UUID.self) { SubjectDetailView(subjectID: $0) }
+            .navigationDestination(for: PartRoute.self) { PartDetailView(route: $0) }
             .toolbar {
                 Button {
                     showingAddSubject = true
@@ -75,18 +76,34 @@ struct UniView: View {
 struct SubjectDetailView: View {
     @Environment(AppStore.self) private var store
     let subjectID: UUID
-    @State private var showingAddScore = false
+    @State private var showingAddPart = false
     @State private var showingAddDeadline = false
     @State private var showingAddSlot = false
     @State private var editingSlot: ClassSlot?
 
     var body: some View {
-        if let subject = store.data.subjects.first(where: { $0.id == subjectID }) {
+        @Bindable var store = store
+        if let i = store.data.subjects.firstIndex(where: { $0.id == subjectID }) {
+            let subject = store.data.subjects[i]
             List {
+                SubjectSummarySection(subject: subject)
+
                 Section {
-                    LabeledContent("Points", value: "\(subject.totalEarned.points) / \(subject.totalMax.points)")
-                    LabeledContent("Needed to pass", value: subject.pointsNeededToPass.points)
+                    ForEach(subject.parts) { part in
+                        NavigationLink(value: PartRoute(subjectID: subjectID, partID: part.id)) {
+                            PartRow(part: part)
+                        }
+                    }
+                    .onDelete { offsets in store.deleteParts(offsets.map { subject.parts[$0].id }, from: subjectID) }
+                    Button("Add part") { showingAddPart = true }
+                } header: {
+                    Text("Grade breakdown")
+                } footer: {
+                    Text("Enter how the grade is split at the start of the semester. Tap a part to add the points when you get them.")
                 }
+
+                StudyNotesSections(notes: $store.data.subjects[i].notes,
+                                   prompt: "Syllabus, literature, how the exam works…")
 
                 Section("Timetable") {
                     let slots = subject.slots.sorted {
@@ -109,14 +126,6 @@ struct SubjectDetailView: View {
                     Button("Add class") { showingAddSlot = true }
                 }
 
-                Section("Scores") {
-                    ForEach(subject.scores) { score in
-                        LabeledContent(score.name, value: "\(score.earned.points) / \(score.max.points)")
-                    }
-                    .onDelete { store.deleteScores(at: $0, from: subjectID) }
-                    Button("Add score") { showingAddScore = true }
-                }
-
                 Section("Deadlines") {
                     let deadlines = store.deadlines(for: subjectID)
                     ForEach(deadlines) { deadline in
@@ -132,8 +141,8 @@ struct SubjectDetailView: View {
                 }
             }
             .navigationTitle(subject.name)
-            .sheet(isPresented: $showingAddScore) {
-                AddScoreSheet { store.addScore($0, to: subjectID) }
+            .sheet(isPresented: $showingAddPart) {
+                PartSheet { store.savePart($0, in: subjectID) }
             }
             .sheet(isPresented: $showingAddDeadline) {
                 AddDeadlineSheet(subjectID: subjectID) { store.addDeadline($0) }
@@ -146,49 +155,6 @@ struct SubjectDetailView: View {
             }
         } else {
             ContentUnavailableView("Subject not found", systemImage: "questionmark")
-        }
-    }
-}
-
-struct AddScoreSheet: View {
-    @Environment(\.dismiss) private var dismiss
-    let onSave: @MainActor (ScoreItem) -> Void
-
-    @State private var name = ""
-    @State private var earned: Double?
-    @State private var maxPoints: Double?
-
-    private var isValid: Bool {
-        guard let earned, let maxPoints else { return false }
-        return !name.trimmingCharacters(in: .whitespaces).isEmpty && maxPoints > 0 && earned >= 0
-    }
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                TextField("Name", text: $name)
-                TextField("Points earned", value: $earned, format: .number)
-                    .keyboardType(.decimalPad)
-                TextField("Max points", value: $maxPoints, format: .number)
-                    .keyboardType(.decimalPad)
-            }
-            .navigationTitle("New score")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        if let earned, let maxPoints {
-                            onSave(ScoreItem(name: name.trimmingCharacters(in: .whitespaces),
-                                             earned: earned, max: maxPoints))
-                        }
-                        dismiss()
-                    }
-                    .disabled(!isValid)
-                }
-            }
         }
     }
 }

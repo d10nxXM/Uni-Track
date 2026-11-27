@@ -1,43 +1,49 @@
 import Foundation
 
-public struct ScoreItem: Codable, Identifiable, Hashable, Sendable {
-    public var id: UUID
-    public var name: String
-    public var earned: Double
-    public var max: Double
-
-    public init(id: UUID = UUID(), name: String, earned: Double, max: Double) {
-        self.id = id; self.name = name; self.earned = earned; self.max = max
-    }
+/// A score from the first version of the app. Only read from old files; becomes a graded `GradePart`.
+struct ScoreItem: Codable, Sendable {
+    var id: UUID
+    var name: String
+    var earned: Double
+    var max: Double
 }
 
 public struct Subject: Codable, Identifiable, Hashable, Sendable {
     public var id: UUID
     public var name: String
-    public var scores: [ScoreItem]
     public var passThreshold: Double
     /// Weekly timetable for this subject.
     public var slots: [ClassSlot]
+    /// How the grade is split, e.g. Midterm 1 (25), Midterm 2 (25), Homework (10), Final (40).
+    public var parts: [GradePart]
+    /// Syllabus and topics to learn for the whole subject.
+    public var notes: StudyNotes
 
-    public init(id: UUID = UUID(), name: String, scores: [ScoreItem] = [], passThreshold: Double = 50,
-                slots: [ClassSlot] = []) {
-        self.id = id; self.name = name; self.scores = scores; self.passThreshold = passThreshold
-        self.slots = slots
+    public init(id: UUID = UUID(), name: String, passThreshold: Double = 50, slots: [ClassSlot] = [],
+                parts: [GradePart] = [], notes: StudyNotes = StudyNotes()) {
+        self.id = id; self.name = name; self.passThreshold = passThreshold
+        self.slots = slots; self.parts = parts; self.notes = notes
     }
+
+    private enum LegacyKeys: String, CodingKey { case scores }
 
     // Fields added after the first version are optional when decoding, so older saved files keep loading.
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(UUID.self, forKey: .id)
         name = try c.decode(String.self, forKey: .name)
-        scores = try c.decodeIfPresent([ScoreItem].self, forKey: .scores) ?? []
         passThreshold = try c.decodeIfPresent(Double.self, forKey: .passThreshold) ?? 50
         slots = try c.decodeIfPresent([ClassSlot].self, forKey: .slots) ?? []
+        notes = try c.decodeIfPresent(StudyNotes.self, forKey: .notes) ?? StudyNotes()
+        if let parts = try c.decodeIfPresent([GradePart].self, forKey: .parts) {
+            self.parts = parts
+        } else {
+            // First version: scores were name / earned / max, always graded.
+            let legacy = try decoder.container(keyedBy: LegacyKeys.self)
+            let scores = try legacy.decodeIfPresent([ScoreItem].self, forKey: .scores) ?? []
+            parts = scores.map { GradePart(id: $0.id, name: $0.name, maxPoints: $0.max, earned: $0.earned) }
+        }
     }
-
-    public var totalEarned: Double { scores.reduce(0) { $0 + $1.earned } }
-    public var totalMax: Double { scores.reduce(0) { $0 + $1.max } }
-    public var pointsNeededToPass: Double { Swift.max(0, passThreshold - totalEarned) }
 }
 
 public struct Deadline: Codable, Identifiable, Hashable, Sendable {

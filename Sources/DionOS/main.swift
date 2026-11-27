@@ -6,9 +6,9 @@ var data = try storage.load()
 let cal = Calendar.current
 
 if data.subjects.isEmpty {
-    let mreze = Subject(name: "Računarske mreže", scores: [
-        ScoreItem(name: "Kolokvijum 1", earned: 18, max: 25),
-        ScoreItem(name: "Domaći", earned: 8, max: 10),
+    let mreze = Subject(name: "Računarske mreže", parts: [
+        GradePart(name: "Kolokvijum 1", maxPoints: 25, earned: 18),
+        GradePart(name: "Domaći", maxPoints: 10, earned: 8),
     ])
     data.subjects = [mreze]
     data.deadlines = [
