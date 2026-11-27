@@ -453,11 +453,12 @@ struct StudyNotesSections: View {
         Section {
             ForEach($notes.topics) { $topic in
                 Button {
-                    topic.isDone.toggle()
+                    Motion.toggle(becomingDone: !topic.isDone) { topic.isDone.toggle() }
                 } label: {
                     HStack {
                         Image(systemName: topic.isDone ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(topic.isDone ? Color.green : Color.secondary)
+                            .checkTransition()
                         Text(topic.title)
                             .strikethrough(topic.isDone)
                             .foregroundStyle(topic.isDone ? .secondary : .primary)
@@ -475,6 +476,7 @@ struct StudyNotesSections: View {
         } header: {
             Text(notes.topics.isEmpty ? "Topics to learn"
                                       : "Topics to learn · \(notes.learnedCount)/\(notes.topics.count)")
+                .contentTransition(.numericText(value: Double(notes.learnedCount)))
         }
     }
 

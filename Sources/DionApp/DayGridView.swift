@@ -32,7 +32,7 @@ struct DayGridView: View {
                     Button { onTap(block.entry) } label: {
                         BlockView(entry: block.entry, minutes: block.end - block.start)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .frame(width: width - 3, height: max(y(block.end) - y(block.start) - 2, 18))
                     .offset(x: labelWidth + width * CGFloat(block.column), y: y(block.start) + 1)
                 }
@@ -41,7 +41,7 @@ struct DayGridView: View {
                     Button { onTap(.reminder(marker.reminder)) } label: {
                         markerView(marker.reminder)
                     }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.pressable)
                     .frame(width: columnArea, alignment: .trailing)
                     .offset(x: labelWidth, y: y(marker.minute) - 9)
                 }

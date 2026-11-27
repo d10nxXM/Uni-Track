@@ -112,6 +112,16 @@ announces it); points are filled in later when results come back.
 - Decided: starting a new semester keeps old subjects (no archive yet; semester history is a later idea).
   (built 2026-11-27, not checked on a device or simulator yet)
 
+## Phase 9 — Motion and feedback (apple-design skill)
+- [x] Shared `Motion` (no-overshoot spring), `Haptics` and `.pressable` button style in `Motion.swift`.
+- [x] Check marks (to-dos, reminders, habits, topics, note checklists, attendance) swap with the system
+  replace effect; light haptic only when something gets completed or attendance is marked.
+- [x] Week strip: highlight slides between days, weeks push in from the side they come from, selection haptic.
+- [x] Custom buttons (grid blocks, week days, setup row, checklists) respond on touch-down.
+- [x] List/Grid switch, adding to-dos and Today button animate; habit streak and topic count roll.
+- [x] Reduce Motion: no scaling, slides become cross-fades.
+  (built 2026-11-27, not checked on a device yet)
+
 ## Technical notes
 - **Saved data must keep loading.** `AppData` uses synthesized `Codable`, so adding a new field makes
   old `dionos.json` files fail to decode. Before adding fields, give the models a custom `init(from:)`

@@ -17,4 +17,5 @@ instaliram preko xtool-a (github.com/xtool-org/xtool).
 - Aplikacija mora biti citava na engleskom jeziku
 - Ako instalacija na iPhone ne radi, pročitaj SETUP.md
 - Plan razvoja i odluke: ROADMAP.md
+- Animacije i haptika: koristi Motion / Haptics / .pressable iz Sources/DionApp/Motion.swift (skill apple-design)
 - Nikad ne dodaji Claude kao autora (Co-Authored-By i sl.) u commitove i PR-ove

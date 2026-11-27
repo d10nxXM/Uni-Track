@@ -523,6 +523,7 @@ private struct DoneStep: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden()
         .primaryAction("Open Today", action: onFinish)
+        .onAppear { Haptics.success() }
     }
 
     private func summary(_ week: WeekTemplateSummary) -> String {
@@ -633,7 +634,7 @@ struct SetupPromptRow: View {
             .padding(.vertical, 4)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
     }
 }
 #endif

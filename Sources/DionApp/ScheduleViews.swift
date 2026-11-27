@@ -5,43 +5,81 @@ import DionCore
 // MARK: Week strip
 
 /// Mon–Sun of the selected week, with arrows to move a week back or forward.
+/// The selection highlight slides between days; a new week pushes in from the side it comes from.
 struct WeekStrip: View {
     @Binding var selection: Date
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var highlight
+    @State private var movingForward = true
     private let calendar = Calendar.current
 
     private var days: [Date] { Week.days(containing: selection, calendar: calendar) }
 
     var body: some View {
+        let days = days
+        let weekStart = days.first ?? selection
         HStack(spacing: 2) {
             Button { shift(by: -7) } label: {
                 Image(systemName: "chevron.left").frame(width: 28, height: 44)
             }
-            ForEach(days, id: \.self) { day in
-                let isSelected = calendar.isDate(day, inSameDayAs: selection)
-                let isToday = calendar.isDateInToday(day)
-                Button { selection = day } label: {
-                    VStack(spacing: 2) {
-                        Text(weekdayName(calendar.component(.weekday, from: day), short: true))
-                            .font(.caption2)
-                        Text("\(calendar.component(.day, from: day))")
-                            .font(.callout.weight(isToday ? .bold : .regular))
-                            .monospacedDigit()
+            .accessibilityLabel("Previous week")
+
+            ZStack {
+                HStack(spacing: 2) {
+                    ForEach(days, id: \.self) { day in
+                        dayButton(day, weekStart: weekStart)
                     }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .foregroundStyle(isSelected ? Color.white : (isToday ? Color.accentColor : Color.primary))
-                    .background(isSelected ? Color.accentColor : Color.clear, in: RoundedRectangle(cornerRadius: 8))
-                    .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .id(weekStart)
+                .transition(reduceMotion ? .opacity : .push(from: movingForward ? .trailing : .leading))
             }
+            .clipped()
+
             Button { shift(by: 7) } label: {
                 Image(systemName: "chevron.right").frame(width: 28, height: 44)
             }
+            .accessibilityLabel("Next week")
         }
     }
 
+    private func dayButton(_ day: Date, weekStart: Date) -> some View {
+        let isSelected = calendar.isDate(day, inSameDayAs: selection)
+        let isToday = calendar.isDateInToday(day)
+        return Button { select(day) } label: {
+            VStack(spacing: 2) {
+                Text(weekdayName(calendar.component(.weekday, from: day), short: true))
+                    .font(.caption2)
+                Text("\(calendar.component(.day, from: day))")
+                    .font(.callout.weight(isToday ? .bold : .regular))
+                    .monospacedDigit()
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .foregroundStyle(isSelected ? Color.white : (isToday ? Color.accentColor : Color.primary))
+            .background {
+                if isSelected {
+                    // Matched only within the same week, so a week change pushes instead of sliding.
+                    RoundedRectangle(cornerRadius: 8)
+                        .fill(Color.accentColor)
+                        .matchedGeometryEffect(id: weekStart, in: highlight)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.pressable)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+
+    private func select(_ day: Date) {
+        guard !calendar.isDate(day, inSameDayAs: selection) else { return }
+        Haptics.selection()
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : Motion.ui) { selection = day }
+    }
+
     private func shift(by days: Int) {
-        if let day = calendar.date(byAdding: .day, value: days, to: selection) { selection = day }
+        guard let day = calendar.date(byAdding: .day, value: days, to: selection) else { return }
+        movingForward = days > 0
+        Haptics.selection()
+        withAnimation(reduceMotion ? .easeInOut(duration: 0.2) : Motion.ui) { selection = day }
     }
 }
 
@@ -428,6 +466,7 @@ struct AttendanceIcon: View {
     var body: some View {
         Image(systemName: status.symbol)
             .foregroundStyle(status.color)
+            .checkTransition()
             .accessibilityLabel(status.label)
     }
 }

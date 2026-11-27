@@ -32,17 +32,18 @@ struct MarkdownView: View {
 
         case .task(let isDone, let text, let indent, let line):
             Button {
-                onToggleTask?(line)
+                Motion.toggle(becomingDone: !isDone) { onToggleTask?(line) }
             } label: {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Image(systemName: isDone ? "checkmark.square.fill" : "square")
                         .foregroundStyle(isDone ? Color.green : Color.secondary)
+                        .checkTransition()
                     inline(text)
                         .strikethrough(isDone)
                         .foregroundStyle(isDone ? Color.secondary : Color.primary)
                 }
             }
-            .buttonStyle(.plain)
+            .buttonStyle(.pressable)
             .disabled(onToggleTask == nil)
             .padding(.leading, CGFloat(indent) * 18)
 

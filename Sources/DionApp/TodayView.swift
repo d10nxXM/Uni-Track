@@ -72,7 +72,7 @@ struct TodayView: View {
                 ToolbarItemGroup(placement: .topBarLeading) {
                     Button("Week", systemImage: "calendar") { showingWeek = true }
                     if !isToday {
-                        Button("Today") { selectedDay = Calendar.current.startOfDay(for: Date()) }
+                        Button("Today") { withAnimation(Motion.ui) { selectedDay = Calendar.current.startOfDay(for: Date()) } }
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
@@ -126,7 +126,7 @@ struct TodayView: View {
             HStack {
                 Text("Schedule")
                 Spacer()
-                Picker("Style", selection: $scheduleAsGrid) {
+                Picker("Style", selection: $scheduleAsGrid.animation(Motion.ui)) {
                     Image(systemName: "list.bullet").tag(false)
                     Image(systemName: "calendar.day.timeline.left").tag(true)
                 }
@@ -160,9 +160,9 @@ struct TodayView: View {
                     .tint(.primary)
                     .swipeActions(edge: .leading, allowsFullSwipe: true) {
                         if session.status != .cancelled {
-                            Button("Present", systemImage: "checkmark") { store.setAttendance(.present, for: session) }
+                            Button("Present", systemImage: "checkmark") { Motion.commit { store.setAttendance(.present, for: session) } }
                                 .tint(.green)
-                            Button("Absent", systemImage: "xmark") { store.setAttendance(.absent, for: session) }
+                            Button("Absent", systemImage: "xmark") { Motion.commit { store.setAttendance(.absent, for: session) } }
                                 .tint(.red)
                         }
                     }
@@ -181,7 +181,9 @@ struct TodayView: View {
                     Button {
                         sheet = .editReminder(reminder)
                     } label: {
-                        ReminderRow(reminder: reminder) { store.toggleReminder(reminder.id) }
+                        ReminderRow(reminder: reminder) {
+                            Motion.toggle(becomingDone: !reminder.isDone) { store.toggleReminder(reminder.id) }
+                        }
                     }
                     .tint(.primary)
                 }
@@ -196,7 +198,7 @@ struct TodayView: View {
             ForEach(todos) { todo in
                 TodoRow(todo: todo,
                         carriedOverFrom: todo.day == selectedKey ? nil : DayKey.date(todo.day)?.dayLabel) {
-                    store.toggleTodo(todo.id)
+                    Motion.toggle(becomingDone: !todo.isDone) { store.toggleTodo(todo.id) }
                 }
             }
             .onDelete { offsets in store.deleteTodos(offsets.map { todos[$0].id }) }
@@ -228,16 +230,18 @@ struct TodayView: View {
             ForEach(store.data.habits) { habit in
                 let done = habit.isDone(on: selectedDay)
                 Button {
-                    store.toggleHabit(habit.id, on: selectedDay)
+                    Motion.toggle(becomingDone: !done) { store.toggleHabit(habit.id, on: selectedDay) }
                 } label: {
                     HStack {
                         Image(systemName: done ? "checkmark.circle.fill" : "circle")
                             .foregroundStyle(done ? Color.green : Color.secondary)
+                            .checkTransition()
                         Text(habit.name)
                             .foregroundStyle(.primary)
                         Spacer()
                         Text("🔥 \(habit.streak())")
                             .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(habit.streak())))
                             .foregroundStyle(.secondary)
                     }
                 }
@@ -256,7 +260,7 @@ struct TodayView: View {
     // MARK: Actions
 
     private func addTodo() {
-        store.addTodo(newTodo, on: selectedDay)
+        withAnimation(Motion.ui) { store.addTodo(newTodo, on: selectedDay) }
         newTodo = ""
     }
 

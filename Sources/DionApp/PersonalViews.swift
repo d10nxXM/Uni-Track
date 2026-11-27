@@ -61,8 +61,10 @@ struct ReminderRow: View {
                 Image(systemName: reminder.isDone ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(reminder.isDone ? Color.green : Color.secondary)
                     .imageScale(.large)
+                    .checkTransition()
             }
             .buttonStyle(.borderless)
+            .accessibilityLabel(reminder.isDone ? "Mark as not done" : "Mark as done")
         }
         .contentShape(Rectangle())
     }
@@ -79,6 +81,7 @@ struct TodoRow: View {
             HStack {
                 Image(systemName: todo.isDone ? "checkmark.circle.fill" : "circle")
                     .foregroundStyle(todo.isDone ? Color.green : Color.secondary)
+                    .checkTransition()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(todo.title)
                         .strikethrough(todo.isDone)

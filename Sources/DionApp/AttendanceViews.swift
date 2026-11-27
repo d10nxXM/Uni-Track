@@ -101,9 +101,9 @@ struct AttendanceHistoryView: View {
                     }
                 }
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                    Button("Present", systemImage: "checkmark") { store.setAttendance(.present, for: session) }
+                    Button("Present", systemImage: "checkmark") { Motion.commit { store.setAttendance(.present, for: session) } }
                         .tint(.green)
-                    Button("Absent", systemImage: "xmark") { store.setAttendance(.absent, for: session) }
+                    Button("Absent", systemImage: "xmark") { Motion.commit { store.setAttendance(.absent, for: session) } }
                         .tint(.red)
                 }
             }

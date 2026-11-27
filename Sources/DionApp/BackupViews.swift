@@ -54,6 +54,7 @@ struct BackupSection: View {
             switch result {
             case .success:
                 lastExport = Date().timeIntervalSince1970
+                Haptics.success()
                 message = "Backup saved."
             case .failure(let error):
                 message = "Couldn't save the backup: \(error.localizedDescription)"
@@ -75,6 +76,7 @@ struct BackupSection: View {
                             presenting: pendingImport) { imported in
             Button("Replace", role: .destructive) {
                 store.importBackup(imported)
+                Haptics.success()
                 message = "Backup imported."
             }
         } message: { imported in
