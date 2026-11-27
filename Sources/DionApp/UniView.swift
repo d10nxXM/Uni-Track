@@ -235,8 +235,13 @@ struct SubjectBadge: View {
     let color: Color
 
     var body: some View {
-        Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)).uppercased())
-            .font(.headline)
+        let letters = initials(name)
+        Text(letters)
+            // Smaller type as more letters have to fit in the same square.
+            .font(letters.count <= 1 ? .headline : (letters.count == 2 ? .subheadline.bold() : .caption.bold()))
+            .minimumScaleFactor(0.6)
+            .lineLimit(1)
+            .padding(.horizontal, 2)
             .foregroundStyle(.white)
             .frame(width: 34, height: 34)
             .background(
