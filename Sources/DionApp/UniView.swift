@@ -61,6 +61,7 @@ struct UniView: View {
             .navigationDestination(for: UUID.self) { SubjectDetailView(subjectID: $0) }
             .navigationDestination(for: PartRoute.self) { PartDetailView(route: $0) }
             .navigationDestination(for: NoteRoute.self) { NoteEditorView(noteID: $0.id) }
+            .navigationDestination(for: AttendanceRoute.self) { AttendanceHistoryView(route: $0) }
             .toolbar {
                 Button {
                     showingAddSubject = true
@@ -149,6 +150,10 @@ struct SubjectDetailView: View {
                     }
                     .onDelete { offsets in store.deleteSlots(offsets.map { slots[$0].id }, from: subjectID) }
                     Button("Add class") { showingAddSlot = true }
+                }
+
+                if !subject.slots.isEmpty {
+                    AttendanceSection(subject: $store.data.subjects[i])
                 }
 
                 Section("Deadlines") {

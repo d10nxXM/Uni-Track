@@ -143,9 +143,18 @@ struct TodayView: View {
                     Button {
                         sheet = .classChange(session)
                     } label: {
-                        ClassRow(session: session, color: subjectColor(store.colorIndex(for: session.subjectID)))
+                        ClassRow(session: session, color: subjectColor(store.colorIndex(for: session.subjectID)),
+                                 attendance: store.data.attendanceStatus(of: session))
                     }
                     .tint(.primary)
+                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                        if session.status != .cancelled {
+                            Button("Present", systemImage: "checkmark") { store.setAttendance(.present, for: session) }
+                                .tint(.green)
+                            Button("Absent", systemImage: "xmark") { store.setAttendance(.absent, for: session) }
+                                .tint(.red)
+                        }
+                    }
                 case .event(let event):
                     Button {
                         sheet = .editEvent(event)

@@ -85,7 +85,10 @@ announces it); points are filled in later when results come back.
 - [x] Backup: Uni tab → Backup. Export writes all data as one JSON file (Files / iCloud Drive), import replaces
   everything after a confirmation and keeps the old file as `dionos-before-import.json`. The app's folder is
   also visible in the Files app (On My iPhone → DionOS). (built 2026-11-27, testing on the phone)
-- [ ] Attendance: present / absent / excused per class, percentage and "can still miss" per subject.
+- [x] Attendance: swipe right on a class in Today (Present / Absent), or set it in the class sheet
+  (Present / Absent / Excused). Subject page → Attendance: percentage, required %, "can still miss N"
+  (needs semester dates), and a list of all past classes to fix marks. Marks stay with a class when it's moved.
+  (built 2026-11-27, testing on the phone)
 - [ ] Home-screen widget: next class, deadlines, open to-dos (needs an app group shared with the app).
 
 ## Technical notes

@@ -135,6 +135,7 @@ final class AppStore {
         new.subjects.removeAll { ids.contains($0.id) }
         new.deadlines.removeAll { $0.subjectID.map(ids.contains) ?? false }
         new.classChanges.removeAll { slotIDs.contains($0.slotID) }
+        new.attendance.removeAll { slotIDs.contains($0.slotID) }
         // Lecture notes are kept, they just lose the link.
         for i in new.notes.indices where new.notes[i].subjectID.map(ids.contains) ?? false {
             new.notes[i].subjectID = nil
@@ -164,7 +165,12 @@ final class AppStore {
         var new = data
         new.subjects[i].slots.removeAll { ids.contains($0.id) }
         new.classChanges.removeAll { ids.contains($0.slotID) }
+        new.attendance.removeAll { ids.contains($0.slotID) }
         data = new
+    }
+
+    func setAttendance(_ status: Attendance.Status?, for session: ClassSession) {
+        data.setAttendance(status, slotID: session.slot.id, day: session.originalDay)
     }
 
     func setClassChange(_ change: ClassChange) {

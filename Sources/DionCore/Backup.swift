@@ -11,7 +11,7 @@ public enum Backup {
         let object = try JSONSerialization.jsonObject(with: data)
         guard let dict = object as? [String: Any],
               !Set(dict.keys).isDisjoint(with: ["subjects", "notes", "deadlines", "habits", "events",
-                                                 "reminders", "todos", "semester", "classChanges"]) else {
+                                                 "reminders", "todos", "semester", "classChanges", "attendance"]) else {
             throw BackupError.notADionOSBackup
         }
         return try Storage.decode(data)

@@ -22,13 +22,15 @@ public struct Subject: Codable, Identifiable, Hashable, Sendable {
     public var ects: Double?
     /// The official grade (6–10) once it's entered in the index. Nil while not passed yet.
     public var finalGrade: Int?
+    /// Required attendance in percent (e.g. 80). Nil if attendance isn't required.
+    public var attendanceMinimum: Double?
 
     public init(id: UUID = UUID(), name: String, passThreshold: Double = 50, slots: [ClassSlot] = [],
                 parts: [GradePart] = [], notes: StudyNotes = StudyNotes(),
-                ects: Double? = nil, finalGrade: Int? = nil) {
+                ects: Double? = nil, finalGrade: Int? = nil, attendanceMinimum: Double? = nil) {
         self.id = id; self.name = name; self.passThreshold = passThreshold
         self.slots = slots; self.parts = parts; self.notes = notes
-        self.ects = ects; self.finalGrade = finalGrade
+        self.ects = ects; self.finalGrade = finalGrade; self.attendanceMinimum = attendanceMinimum
     }
 
     private enum LegacyKeys: String, CodingKey { case scores }
@@ -43,6 +45,7 @@ public struct Subject: Codable, Identifiable, Hashable, Sendable {
         notes = try c.decodeIfPresent(StudyNotes.self, forKey: .notes) ?? StudyNotes()
         ects = try c.decodeIfPresent(Double.self, forKey: .ects)
         finalGrade = try c.decodeIfPresent(Int.self, forKey: .finalGrade)
+        attendanceMinimum = try c.decodeIfPresent(Double.self, forKey: .attendanceMinimum)
         if let parts = try c.decodeIfPresent([GradePart].self, forKey: .parts) {
             self.parts = parts
         } else {
@@ -140,6 +143,7 @@ public struct AppData: Codable, Sendable {
     public var events: [Event] = []
     public var reminders: [Reminder] = []
     public var todos: [Todo] = []
+    public var attendance: [Attendance] = []
 
     public init() {}
 
@@ -156,5 +160,6 @@ public struct AppData: Codable, Sendable {
         events = try c.decodeIfPresent([Event].self, forKey: .events) ?? []
         reminders = try c.decodeIfPresent([Reminder].self, forKey: .reminders) ?? []
         todos = try c.decodeIfPresent([Todo].self, forKey: .todos) ?? []
+        attendance = try c.decodeIfPresent([Attendance].self, forKey: .attendance) ?? []
     }
 }

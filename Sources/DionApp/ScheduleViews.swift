@@ -50,6 +50,7 @@ struct WeekStrip: View {
 struct ClassRow: View {
     let session: ClassSession
     let color: Color
+    var attendance: Attendance.Status?
 
     private var isCancelled: Bool { session.status == .cancelled }
 
@@ -107,6 +108,9 @@ struct ClassRow: View {
                 }
             }
             Spacer(minLength: 0)
+            if let attendance, !isCancelled {
+                AttendanceIcon(status: attendance)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
         .opacity(isCancelled ? 0.6 : 1)
@@ -189,6 +193,22 @@ struct ClassChangeSheet: View {
                 if mode != .asUsual {
                     Section {
                         TextField("Note (optional)", text: $note, axis: .vertical)
+                    }
+                }
+
+                if mode != .cancelled {
+                    Section {
+                        Picker("Attendance", selection: Binding(
+                            get: { store.data.attendanceStatus(of: session) },
+                            set: { store.setAttendance($0, for: session) })) {
+                            Text("–").tag(Attendance.Status?.none)
+                            ForEach(Attendance.Status.allCases, id: \.self) { Text($0.label).tag(Optional($0)) }
+                        }
+                        .pickerStyle(.segmented)
+                    } header: {
+                        Text("Attendance")
+                    } footer: {
+                        Text("Saved right away. Tip: swipe right on a class in Today to mark it quickly.")
                     }
                 }
             }
@@ -350,6 +370,44 @@ struct SemesterSheet: View {
                 }
             }
         }
+    }
+}
+
+// MARK: Attendance
+
+extension Attendance.Status {
+    var label: String {
+        switch self {
+        case .present: "Present"
+        case .absent: "Absent"
+        case .excused: "Excused"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .present: "checkmark.circle.fill"
+        case .absent: "xmark.circle.fill"
+        case .excused: "minus.circle.fill"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .present: .green
+        case .absent: .red
+        case .excused: .gray
+        }
+    }
+}
+
+struct AttendanceIcon: View {
+    let status: Attendance.Status
+
+    var body: some View {
+        Image(systemName: status.symbol)
+            .foregroundStyle(status.color)
+            .accessibilityLabel(status.label)
     }
 }
 #endif
