@@ -16,6 +16,10 @@ struct UniView: View {
     var body: some View {
         NavigationStack {
             List {
+                if !store.data.subjects.isEmpty {
+                    GradeOverviewSection(summary: store.data.gradeSummary)
+                }
+
                 Section("Semester") {
                     Button {
                         showingSemester = true
@@ -89,6 +93,8 @@ struct SubjectDetailView: View {
             let subject = store.data.subjects[i]
             List {
                 SubjectSummarySection(subject: subject)
+
+                FinalGradeSection(subject: $store.data.subjects[i])
 
                 Section {
                     ForEach(subject.parts) { part in

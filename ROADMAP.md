@@ -65,7 +65,8 @@ announces it); points are filled in later when results come back.
 - [x] Warnings: part's minimum can't be reached anymore; parts don't add up to 100.
 - [x] Dated parts and sub-items appear on Today as deadlines and get deadline notifications
       (`AppData.dueItems`), until they have points.
-- [ ] Later: ECTS, final grade (6–10), ECTS-weighted average and total ECTS on the Uni tab.
+- [x] ECTS and final grade (6–10) per subject, with a "use grade from points" shortcut; Overview on the Uni tab
+  with the ECTS-weighted average, ECTS earned / total and passed subjects (built 2026-11-27, testing on the phone).
 
 ## Phase 4 — Notes (built 2026-11-27, testing on the phone)
 - [x] Optional subject link on a note; filter notes by subject; show a subject's notes on its page ("Lecture notes").

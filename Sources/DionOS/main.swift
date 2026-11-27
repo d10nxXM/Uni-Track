@@ -34,3 +34,5 @@ for h in data.habits {
     print("🔥 \(h.name): niz od \(h.streak()) dana")
 }
 print("📝 Bilješki: \(data.notes.count)")
+let summary = data.gradeSummary
+print("🎓 Prosjek: \(summary.average.map { String(format: "%.2f", $0) } ?? "–"), ECTS: \(summary.ectsEarned)/\(summary.ectsTotal)")

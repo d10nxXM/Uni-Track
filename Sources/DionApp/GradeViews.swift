@@ -61,12 +61,79 @@ struct SubjectSummarySection: View {
 
 /// Short status for the subject list.
 func subjectStatusText(_ subject: Subject) -> String {
-    if subject.parts.isEmpty { return "No grade breakdown yet" }
-    let points = "\(subject.totalEarned.points) / \(subject.totalMax.points) pts"
-    switch subject.passStatus {
-    case .passed: return "\(points) · passed, grade \(subject.currentGrade)"
-    case .possible: return "\(points) · \(subject.pointsNeededToPass.points) to pass"
-    case .notPossible: return "\(points) · can't pass anymore"
+    let ects = subject.ects.map { "\($0.points) ECTS" }
+    if let grade = subject.finalGrade, subject.isPassed {
+        return (["Final grade \(grade)"] + [ects].compactMap { $0 }).joined(separator: " · ")
+    }
+    let status: String
+    if subject.parts.isEmpty {
+        status = "No grade breakdown yet"
+    } else {
+        let points = "\(subject.totalEarned.points) / \(subject.totalMax.points) pts"
+        switch subject.passStatus {
+        case .passed: status = "\(points) · passed, grade \(subject.currentGrade)"
+        case .possible: status = "\(points) · \(subject.pointsNeededToPass.points) to pass"
+        case .notPossible: status = "\(points) · can't pass anymore"
+        }
+    }
+    return ([status] + [ects].compactMap { $0 }).joined(separator: " · ")
+}
+
+/// ECTS and the official grade of a subject.
+struct FinalGradeSection: View {
+    @Binding var subject: Subject
+
+    var body: some View {
+        Section {
+            LabeledContent("ECTS") {
+                TextField("Not set", value: $subject.ects, format: .number)
+                    .keyboardType(.decimalPad)
+                    .multilineTextAlignment(.trailing)
+            }
+            Picker("Final grade", selection: $subject.finalGrade) {
+                Text("Not yet").tag(Int?.none)
+                ForEach(6...10, id: \.self) { Text("\($0)").tag(Optional($0)) }
+            }
+            if let suggested = subject.gradeFromPoints, subject.finalGrade != suggested {
+                Button("Use \(suggested) from the points") { subject.finalGrade = suggested }
+            }
+        } header: {
+            Text("ECTS and final grade")
+        } footer: {
+            Text("Set the final grade once it's in your index. Only final grades count towards the average.")
+        }
+    }
+}
+
+/// Average, ECTS and passed subjects over the whole studies.
+struct GradeOverviewSection: View {
+    let summary: GradeSummary
+
+    var body: some View {
+        Section {
+            LabeledContent("Average") {
+                Text(summary.average.map(Self.format) ?? "–")
+                    .font(.body.bold())
+                    .monospacedDigit()
+            }
+            LabeledContent("ECTS", value: "\(summary.ectsEarned.points) / \(summary.ectsTotal.points)")
+            LabeledContent("Passed", value: "\(summary.passedCount) of \(summary.subjectCount) subjects")
+        } header: {
+            Text("Overview")
+        } footer: {
+            if !summary.passedWithoutECTS.isEmpty {
+                Text("No ECTS set for \(summary.passedWithoutECTS.joined(separator: ", ")), so not counted in the average.")
+                    .foregroundStyle(.orange)
+            } else if summary.average == nil {
+                Text("ECTS-weighted average of your final grades. Set ECTS and the final grade on each subject.")
+            } else {
+                Text("ECTS-weighted average of your final grades.")
+            }
+        }
+    }
+
+    static func format(_ value: Double) -> String {
+        value.formatted(.number.precision(.fractionLength(2)).locale(appLocale))
     }
 }
 

@@ -18,11 +18,17 @@ public struct Subject: Codable, Identifiable, Hashable, Sendable {
     public var parts: [GradePart]
     /// Syllabus and topics to learn for the whole subject.
     public var notes: StudyNotes
+    /// ECTS credits of the subject.
+    public var ects: Double?
+    /// The official grade (6–10) once it's entered in the index. Nil while not passed yet.
+    public var finalGrade: Int?
 
     public init(id: UUID = UUID(), name: String, passThreshold: Double = 50, slots: [ClassSlot] = [],
-                parts: [GradePart] = [], notes: StudyNotes = StudyNotes()) {
+                parts: [GradePart] = [], notes: StudyNotes = StudyNotes(),
+                ects: Double? = nil, finalGrade: Int? = nil) {
         self.id = id; self.name = name; self.passThreshold = passThreshold
         self.slots = slots; self.parts = parts; self.notes = notes
+        self.ects = ects; self.finalGrade = finalGrade
     }
 
     private enum LegacyKeys: String, CodingKey { case scores }
@@ -35,6 +41,8 @@ public struct Subject: Codable, Identifiable, Hashable, Sendable {
         passThreshold = try c.decodeIfPresent(Double.self, forKey: .passThreshold) ?? 50
         slots = try c.decodeIfPresent([ClassSlot].self, forKey: .slots) ?? []
         notes = try c.decodeIfPresent(StudyNotes.self, forKey: .notes) ?? StudyNotes()
+        ects = try c.decodeIfPresent(Double.self, forKey: .ects)
+        finalGrade = try c.decodeIfPresent(Int.self, forKey: .finalGrade)
         if let parts = try c.decodeIfPresent([GradePart].self, forKey: .parts) {
             self.parts = parts
         } else {
